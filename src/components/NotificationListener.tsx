@@ -39,6 +39,12 @@ export default function NotificationListener({ user }: { user: User }) {
       });
     }
 
+    if (!db) {
+      return () => {
+        unsubscribeFCM();
+      };
+    }
+
     const q = query(collection(db, "reports"), where("reporterId", "==", user.uid));
     const unsubscribeFirestore = onSnapshot(q, (snapshot) => {
       if (!initialized.current) {

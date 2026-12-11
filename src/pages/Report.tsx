@@ -1,467 +1,986 @@
 import React, { useState, useRef, useEffect } from "react";
-import { User } from "firebase/auth";
-import { Camera, MapPin, Loader2, CheckCircle2, AlertCircle, LocateFixed, Phone, Mail, Building2, ImagePlus, X, PenLine } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { useSearchParams, Link } from "react-router-dom";
+import {
+  Map as GoogleMap,
+  AdvancedMarker,
+  Pin,
+  useMap,
+  useMapsLibrary,
+} from "@vis.gl/react-google-maps";
+import { motion } from "motion/react";
+import {
+  Camera,
+  Video,
+  Mic,
+  Square,
+  Sparkles,
+  MapPin,
+  Crosshair,
+  Send,
+  Loader2,
+  X,
+  CheckCircle2,
+  ArrowUpRight,
+  Mail,
+} from "lucide-react";
+import { useCivicData } from "../context/CivicDataContext";
+import { PlacesAutocomplete } from "../components/PlacesAutocomplete";
+import { WardDirectoryPanel } from "../components/WardDirectoryPanel";
+import { ComplaintEmailModal } from "../components/ComplaintEmailModal";
+import { CivicCategory, MunicipalityInfo } from "../types/civic";
+import { CATEGORY_LABELS } from "../data/showcaseData";
 
-type LocState = 'idle' | 'loading' | 'success' | 'error' | 'manual';
+interface ReportProps {
+  user: any;
+  isDemoMode: boolean;
+  mapsApiKey: string;
+}
 
-export default function Report({ user }: { user: User }) {
-  const navigate = useNavigate();
-  const prefersReducedMotion = useReducedMotion();
+const DEFAULT_CENTER = { lat: 12.9716, lng: 77.5946 };
 
-  // Media States
-  const [description, setDescription] = useState("");
-  const [fileState, setFileState] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [dragActive, setDragActive] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+const CATEGORIES: { id: CivicCategory; label: string }[] = [
+  { id: "pothole", label: "Pothole" },
+  { id: "water_leak", label: "Water Leak" },
+  { id: "streetlight", label: "Streetlight" },
+  { id: "garbage", label: "Sanitation" },
+  { id: "road_damage", label: "Road Surface" },
+  { id: "other", label: "Other Hazard" },
+];
 
-  // Location States
-  const [locState, setLocState] = useState<LocState>('idle');
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [address, setAddress] = useState("");
-  const [manualAddress, setManualAddress] = useState("");
+function MapCameraSync({ center }: { center: { lat: number; lng: number } }) {
+  const map = useMap();
+  useEffect(() => {
+    if (map) {
+      map.panTo(center);
+    }
+  }, [map, center.lat, center.lng]);
+  return null;
+}
 
-  // Municipality States
-  const [municipality, setMunicipality] = useState<any>(null);
-  const [loadingMuni, setLoadingMuni] = useState(false);
+export function Report({ user, mapsApiKey }: ReportProps) {
+  const [searchParams] = useSearchParams();
+  const { reports, addReport, corroborateReport } = useCivicData();
+  const geocodingLib = useMapsLibrary("geocoding");
 
-  // Submission States
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ message: string; isDuplicate?: boolean; id?: string } | null>(null);
-  const submitLock = useRef(false);
+  const initialCat =
+    (searchParams.get("category") as CivicCategory) || "pothole";
+  const initialAddress =
+    searchParams.get("address") ||
+    "Cubbon Park Perimeter, Bengaluru, Karnataka";
+  const initialDesc = searchParams.get("desc") || "";
 
-  // Constants
-  const MAX_CHARS = 300;
+  const [category, setCategory] = useState<CivicCategory>(
+    CATEGORIES.some((c) => c.id === initialCat) ? initialCat : "pothole"
+  );
+  const [description, setDescription] = useState(initialDesc);
+  const [address, setAddress] = useState(initialAddress);
+  const [coords, setCoords] = useState(DEFAULT_CENTER);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<string | null>(null);
+  const [uploadedMedia, setUploadedMedia] = useState<{
+    mediaUrl: string;
+    mediaType: "image" | "video" | "none";
+    mimeType: string | null;
+  } | null>(null);
+  const [mediaKind, setMediaKind] = useState<"image" | "video" | "none">(
+    "none"
+  );
+  const [estimatedSeverity, setEstimatedSeverity] = useState<number>(3);
 
-  // --- Handlers ---
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement> | React.DragEvent<HTMLDivElement>) => {
-    setUploadError(null);
-    let file: File | undefined;
-    
-    if ('dataTransfer' in e) {
-       file = e.dataTransfer.files?.[0];
-    } else {
-       file = e.target.files?.[0];
+  const [analyzingMedia, setAnalyzingMedia] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [findingAuthority, setFindingAuthority] = useState(false);
+  const [municipalityInfo, setMunicipalityInfo] =
+    useState<MunicipalityInfo | null>(null);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{
+    id: string;
+    isDuplicate: boolean;
+    category: string;
+    severity: number;
+    priorityScore: number;
+    escalationSummary: string;
+    photoUrl?: string;
+    municipalityInfo?: MunicipalityInfo | null;
+  } | null>(null);
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    const paramCat = searchParams.get("category") as CivicCategory | null;
+    const paramAddr = searchParams.get("address");
+    const paramDesc = searchParams.get("desc");
+    if (paramCat && CATEGORIES.some((c) => c.id === paramCat)) {
+      setCategory(paramCat);
+    }
+    if (paramAddr) {
+      setAddress(paramAddr);
+    }
+    if (paramDesc) {
+      setDescription(paramDesc);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    return () => {
+      if (mediaPreview && mediaPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(mediaPreview);
+      }
+    };
+  }, [mediaPreview]);
+
+  const reverseGeocode = async (lat: number, lng: number) => {
+    if (geocodingLib) {
+      try {
+        const geocoder = new geocodingLib.Geocoder();
+        const response = await geocoder.geocode({ location: { lat, lng } });
+        const formatted = response.results?.[0]?.formatted_address;
+        if (formatted) {
+          setAddress(formatted);
+          return;
+        }
+      } catch (err) {
+        const msg = String(err ?? "");
+        if (
+          msg.includes("OVER_QUERY_LIMIT") ||
+          msg.includes("RESOURCE_EXHAUSTED") ||
+          msg.includes("QuotaExceeded")
+        ) {
+          window.dispatchEvent(new CustomEvent("gmp-quota-exceeded"));
+          return;
+        }
+      }
     }
 
+    try {
+      const res = await fetch(`/api/geocode?lat=${lat}&lng=${lng}`);
+      if (res.status === 429) {
+        window.dispatchEvent(new CustomEvent("gmp-quota-exceeded"));
+        return;
+      }
+      const data = await res.json();
+      if (data.formattedAddress) {
+        setAddress(data.formattedAddress);
+      }
+    } catch {
+      // keep current address
+    }
+  };
+
+  const uploadMediaIfNeeded = async (file: File) => {
+    const fd = new FormData();
+    fd.append("media", file);
+    const upRes = await fetch("/api/upload-media", {
+      method: "POST",
+      body: fd,
+    });
+    const upData = await upRes.json().catch(() => ({}));
+    if (!upRes.ok) {
+      throw new Error(upData.error || "Media upload failed");
+    }
+    const result = {
+      mediaUrl: upData.mediaUrl as string,
+      mediaType: upData.mediaType as "image" | "video" | "none",
+      mimeType: (upData.mimeType || file.type || null) as string | null,
+    };
+    setUploadedMedia(result);
+    return result;
+  };
+
+  const handleMediaChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (!file) return;
+    setErrorMsg(null);
 
-    if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
-      setUploadError("Invalid format. Please upload an image or video.");
+    if (mediaPreview && mediaPreview.startsWith("blob:")) {
+      URL.revokeObjectURL(mediaPreview);
+    }
+
+    const isVideo = file.type.startsWith("video/");
+    setMediaFile(file);
+    setUploadedMedia(null);
+    setMediaKind(isVideo ? "video" : "image");
+    setMediaPreview(URL.createObjectURL(file));
+
+    setAnalyzingMedia(true);
+    try {
+      // Upload photo to server right away so it's attachable in Gmail dispatch too
+      const uploadPromise = uploadMediaIfNeeded(file).catch((err) => {
+        console.warn("Initial media upload warning:", err);
+        return null;
+      });
+
+      const formData = new FormData();
+      formData.append("media", file);
+      const analyzePromise = fetch("/api/analyze-media", {
+        method: "POST",
+        body: formData,
+      });
+
+      const [, res] = await Promise.all([uploadPromise, analyzePromise]);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        if (data.description) {
+          setDescription((prev) =>
+            prev.trim()
+              ? `${prev.trim()} ${data.description}`
+              : data.description
+          );
+        }
+        if (data.category && CATEGORIES.some((c) => c.id === data.category)) {
+          setCategory(data.category);
+        }
+        if (typeof data.severity === "number") {
+          setEstimatedSeverity(data.severity);
+        }
+      } else if (data.error) {
+        setErrorMsg(data.error);
+      }
+    } catch (err) {
+      console.warn("Media analysis warning:", err);
+    } finally {
+      setAnalyzingMedia(false);
+    }
+  };
+
+  const toggleVoiceRecording = async () => {
+    setErrorMsg(null);
+    setVoiceNotice(null);
+    if (recording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setRecording(false);
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setUploadError("File exceeds 10MB limit.");
-      return;
-    }
-    
-    setFileState(file);
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    
-    // Attempt auto-description
-    setIsAnalyzing(true);
-    const formData = new FormData();
-    formData.append("media", file);
-    
-    fetch("/api/analyze-media", { method: "POST", body: formData })
-      .then(res => res.ok ? res.json() : Promise.reject())
-      .then(data => { if (data.description) setDescription(data.description); })
-      .catch(() => console.warn("Auto-analysis skipped or failed"))
-      .finally(() => setIsAnalyzing(false));
-  };
 
-  const handleDrag = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
-  };
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handlePhotoUpload(e);
-    }
-  };
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
 
-  const getLocation = () => {
-    setLocState('loading');
-    setMunicipality(null);
-    setAddress("");
-    
-    if ("geolocation" in navigator) {
-      const timeoutId = setTimeout(() => {
-        setLocState('error');
-      }, 10000);
-
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          clearTimeout(timeoutId);
-          const lat = position.coords.latitude;
-          const lng = position.coords.longitude;
-          setLocation({ lat, lng });
-          
-          try {
-            const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
-            if (geoRes.ok) {
-              const geoData = await geoRes.json();
-              setAddress(geoData.display_name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-            } else {
-              setAddress(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(audioChunksRef.current, {
+          type: recorder.mimeType || "audio/webm",
+        });
+        setTranscribing(true);
+        try {
+          const fd = new FormData();
+          fd.append("audio", blob, "voice-report.webm");
+          const res = await fetch("/api/transcribe-audio", {
+            method: "POST",
+            body: fd,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            if (data.transcript) {
+              setDescription((prev) =>
+                prev.trim()
+                  ? `${prev.trim()} ${data.transcript}`
+                  : data.transcript
+              );
             }
-          } catch {
-             setAddress(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-          }
-          
-          setLocState('success');
-
-          // Fetch municipality in background
-          setLoadingMuni(true);
-          try {
-            const muniRes = await fetch("/api/find-municipality", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ lat, lng, address: "", category: "", description }),
-            });
-            if (muniRes.ok) {
-              setMunicipality(await muniRes.json());
+            if (
+              data.category &&
+              CATEGORIES.some((c) => c.id === data.category)
+            ) {
+              setCategory(data.category);
             }
-          } catch (e) {
-             console.warn("Municipality fetch failed");
-          } finally {
-            setLoadingMuni(false);
+            if (typeof data.severity === "number") {
+              setEstimatedSeverity(data.severity);
+            }
+            if (data.landmarkHint && data.landmarkHint.length > 3) {
+              setAddress(data.landmarkHint);
+            }
+            setVoiceNotice(
+              `Transcribed (${data.detectedLanguage || "Voice"}) · Categorized as ${
+                CATEGORY_LABELS[data.category] || "Civic Hazard"
+              }`
+            );
+          } else {
+            setErrorMsg(
+              data.error ||
+                "Could not transcribe voice note. Please type your description."
+            );
           }
-        },
-        (error) => {
-          console.error(error);
-          clearTimeout(timeoutId);
-          setLocState('error');
-        },
-        { timeout: 10000 }
+        } catch {
+          setErrorMsg("Voice transcription request failed.");
+        } finally {
+          setTranscribing(false);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setErrorMsg(
+        "Microphone permission is required for multilingual voice dictation."
       );
-    } else {
-      setLocState('error');
+    }
+  };
+
+  const handleLocateGps = () => {
+    if (!navigator.geolocation) {
+      setErrorMsg("Geolocation is not supported in this browser.");
+      return;
+    }
+    setLocatingGps(true);
+    setErrorMsg(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setCoords(next);
+        await reverseGeocode(next.lat, next.lng);
+        setLocatingGps(false);
+      },
+      () => {
+        setErrorMsg(
+          "Location access denied. Click directly on the map or search an address."
+        );
+        setLocatingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 9000 }
+    );
+  };
+
+  const fetchWardHierarchy = async (): Promise<MunicipalityInfo | null> => {
+    setFindingAuthority(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/find-municipality", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lat: coords.lat,
+          lng: coords.lng,
+          address,
+          category,
+          description,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.error || "Could not retrieve ward officers and municipal contacts."
+        );
+      }
+      setMunicipalityInfo(data as MunicipalityInfo);
+      return data as MunicipalityInfo;
+    } catch (err: any) {
+      setErrorMsg(
+        err?.message ||
+          "Could not retrieve ward officers and municipal contacts."
+      );
+      return null;
+    } finally {
+      setFindingAuthority(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitLock.current) return;
-    
-    setSubmitError(null);
-    if (!description.trim() && !fileState) {
-      setSubmitError("Please provide a description or a photo.");
+    if (!description.trim() && !mediaFile) {
+      setErrorMsg(
+        "Please provide a description, voice note, photo, or video clip."
+      );
       return;
     }
-    if (locState === 'manual' && !manualAddress.trim()) {
-      setSubmitError("Please enter a location manually.");
-      return;
-    }
-
-    submitLock.current = true;
-    setIsSubmitting(true);
+    setSubmitting(true);
+    setErrorMsg(null);
 
     try {
-      const lat = location?.lat ?? 12.9716;
-      const lng = location?.lng ?? 77.5946;
-      const resolvedAddress = (locState === 'manual' ? manualAddress : address) || `Approximate Location: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      let uploadedUrl = uploadedMedia?.mediaUrl || "";
+      let uploadedType: "image" | "video" | "none" =
+        uploadedMedia?.mediaType || "none";
+      let uploadedMime: string | null = uploadedMedia?.mimeType || null;
 
-      const abortController = new AbortController();
-      const timeoutId = setTimeout(() => abortController.abort(), 90000); 
-
-      const formData = new FormData();
-      formData.append("description", description);
-      formData.append("lat", lat.toString());
-      formData.append("lng", lng.toString());
-      formData.append("address", resolvedAddress);
-      formData.append("reporterId", user.uid);
-      formData.append("reporterName", user.displayName || "Citizen");
-      if (municipality) {
-         formData.append("municipalityInfo", JSON.stringify(municipality));
-      }
-      if (fileState) {
-        formData.append("media", fileState);
+      if (mediaFile && !uploadedUrl) {
+        const up = await uploadMediaIfNeeded(mediaFile);
+        uploadedUrl = up.mediaUrl;
+        uploadedType = up.mediaType;
+        uploadedMime = up.mimeType;
       }
 
-      const response = await fetch("/api/process-report", {
+      // Run Gemini Triage & Ward Officer Hierarchy lookup together if not already fetched
+      const triagePromise = fetch("/api/triage-report", {
         method: "POST",
-        signal: abortController.signal,
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description:
+            description.trim() || `Reported ${category} at ${address}`,
+          lat: coords.lat,
+          lng: coords.lng,
+          address,
+          preferredCategory: category,
+          mediaUrl: uploadedUrl || null,
+          mimeType: uploadedMime,
+          existingReports: reports.map((r) => ({
+            id: r.id,
+            category: r.category,
+            status: r.status,
+            lat: r.lat,
+            lng: r.lng,
+            corroborationCount: r.corroborationCount,
+          })),
+        }),
       });
 
-      clearTimeout(timeoutId);
+      const wardPromise = municipalityInfo
+        ? Promise.resolve(municipalityInfo)
+        : fetchWardHierarchy();
 
-      if (!response.ok) throw new Error("Server error");
-      const data = await response.json();
-      setResult(data);
-      
-    } catch (error: any) {
-      console.error(error);
-      setSubmitError(error.name === 'AbortError' ? "Request timed out." : "Network error, please try again.");
-    } finally {
-      setIsSubmitting(false);
-      submitLock.current = false;
-    }
-  };
+      const [triageRes, resolvedWardInfo] = await Promise.all([
+        triagePromise,
+        wardPromise,
+      ]);
 
-  // --- Render Helpers ---
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: prefersReducedMotion ? 0 : 0.1,
+      const triage = await triageRes.json().catch(() => ({}));
+      if (!triageRes.ok) {
+        throw new Error(triage.error || "AI triage request failed");
       }
+
+      if (triage.isDuplicate && triage.duplicateId) {
+        await corroborateReport(
+          triage.duplicateId,
+          user?.displayName || "Citizen",
+          user?.uid
+        );
+        setReceipt({
+          id: triage.duplicateId,
+          isDuplicate: true,
+          category: triage.category,
+          severity: triage.severity,
+          priorityScore: triage.priorityScore,
+          escalationSummary:
+            "Matched an open civic ticket within 150 meters — your submission boosted its verification priority.",
+          photoUrl: uploadedUrl,
+          municipalityInfo: resolvedWardInfo,
+        });
+      } else {
+        const newId = await addReport({
+          description: description.trim() || triage.summary,
+          category: triage.category,
+          severity: triage.severity,
+          status: "open",
+          lat: coords.lat,
+          lng: coords.lng,
+          address,
+          photoUrl: uploadedUrl,
+          mediaType: uploadedType,
+          reporterId: user?.uid || "guest",
+          reporterName: user?.displayName || "Citizen",
+          priorityScore: triage.priorityScore,
+          escalationSummary: triage.escalationSummary,
+          corroborationCount: 1,
+          municipalityInfo: resolvedWardInfo,
+        });
+        setReceipt({
+          id: newId,
+          isDuplicate: false,
+          category: triage.category,
+          severity: triage.severity,
+          priorityScore: triage.priorityScore,
+          escalationSummary: triage.escalationSummary,
+          photoUrl: uploadedUrl,
+          municipalityInfo: resolvedWardInfo,
+        });
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to submit civic report.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: prefersReducedMotion ? 0 : 20 },
-    show: { opacity: 1, y: 0, transition: { duration: prefersReducedMotion ? 0 : 0.4, ease: "easeOut" } }
-  };
+  if (receipt) {
+    const activeWard = receipt.municipalityInfo || municipalityInfo;
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97, y: 12 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          className="gallery-surface rounded-2xl overflow-hidden"
+        >
+          <div className="px-8 py-4 border-b editorial-rule flex items-center justify-between">
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#145e42] dark:text-emerald-400">
+              {receipt.isDuplicate
+                ? "Corroboration Logged"
+                : "Field Ticket Issued"}
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#145e42] dark:text-emerald-400">
+              <CheckCircle2 className="w-4 h-4" />
+              Verified
+            </span>
+          </div>
 
-  return (
-    <div className="relative min-h-[calc(100vh-100px)] w-full flex justify-center py-10 px-4 overflow-hidden">
-      {/* Subtle radial background glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[800px] h-[600px] bg-[#007AFF]/5 dark:bg-[#007AFF]/10 blur-[100px] rounded-full pointer-events-none -z-10" />
+          <div className="p-8 space-y-6">
+            <h1 className="font-serif text-3xl font-medium text-[#111315] dark:text-[#f4f2ec]">
+              {receipt.isDuplicate
+                ? "Existing Case Priority Boosted"
+                : "Your Civic Report is Live"}
+            </h1>
 
-      <AnimatePresence mode="wait">
-        {result ? (
-           // SUCCESS CARD
-          <motion.div 
-            key="success"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-lg mx-auto bg-white dark:bg-[#1C1C1E] rounded-3xl shadow-xl border border-black/5 dark:border-white/10 p-10 text-center flex flex-col items-center justify-center min-h-[400px]"
-          >
-            <motion.div 
-              initial={{ scale: 0 }} 
-              animate={{ scale: 1 }} 
-              transition={{ type: "spring", damping: 15, delay: 0.1 }}
-              className="w-20 h-20 bg-[#34C759]/10 text-[#34C759] rounded-full flex items-center justify-center mb-6"
-            >
-              <CheckCircle2 className="w-10 h-10" />
-            </motion.div>
-            <h2 className="text-3xl font-bold text-[#1C1C1E] dark:text-white tracking-tight mb-3">Report Submitted</h2>
-            <p className="text-[#8E8E93] text-base leading-relaxed mb-10">{result.message}</p>
-            
-            <div className="w-full space-y-3">
-              <button
-                onClick={() => navigate("/map")}
-                className="w-full py-4 bg-[#007AFF] hover:bg-[#0A84FF] text-white font-semibold rounded-2xl transition-colors shadow-sm"
+            <div className="grid grid-cols-3 border-y editorial-rule divide-x divide-stone-900/10 dark:divide-white/10 font-mono text-xs">
+              <div className="py-4 pr-4">
+                <div className="text-stone-500 dark:text-stone-400">Category</div>
+                <div className="text-sm font-semibold text-[#111315] dark:text-[#f4f2ec] mt-1">
+                  {CATEGORY_LABELS[receipt.category] || receipt.category}
+                </div>
+              </div>
+              <div className="py-4 px-4">
+                <div className="text-stone-500 dark:text-stone-400">Severity</div>
+                <div className="text-sm font-semibold text-[#d94126] mt-1 tabular-nums">
+                  {receipt.severity} / 5
+                </div>
+              </div>
+              <div className="py-4 pl-4">
+                <div className="text-stone-500 dark:text-stone-400">Priority</div>
+                <div className="text-sm font-semibold text-[#145e42] dark:text-emerald-400 mt-1 tabular-nums">
+                  {receipt.priorityScore} pts
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-stone-900/[0.03] dark:bg-white/[0.04] border editorial-rule">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold mb-1">
+                Gemini Escalation Brief
+              </p>
+              <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+                {receipt.escalationSummary}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              {activeWard && (
+                <button
+                  type="button"
+                  onClick={() => setEmailModalOpen(true)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#d94126] hover:bg-[#b8321b] text-white text-xs font-mono font-medium transition-colors cursor-pointer"
+                >
+                  <Mail className="w-4 h-4" />
+                  Email Ward Officials + Photo via Gmail
+                </button>
+              )}
+
+              <Link
+                to={`/map?reportId=${receipt.id}`}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111315] hover:bg-[#d94126] dark:bg-[#f4f2ec] dark:text-[#111315] text-white text-xs font-mono font-medium transition-colors"
               >
-                Track it on the map
-              </button>
+                Inspect on Live Map
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+
               <button
+                type="button"
                 onClick={() => {
-                   setResult(null); setDescription(""); setFileState(null); setPreviewUrl(null);
-                   setLocState('idle'); setAddress(""); setManualAddress("");
+                  setReceipt(null);
+                  setDescription("");
+                  setMediaFile(null);
+                  setMediaPreview(null);
+                  setUploadedMedia(null);
+                  setMediaKind("none");
+                  setMunicipalityInfo(null);
                 }}
-                className="w-full py-4 bg-transparent text-[#007AFF] hover:bg-[#007AFF]/10 font-medium rounded-2xl transition-colors"
+                className="px-5 py-2.5 rounded-full border border-stone-900/15 dark:border-white/15 text-xs font-mono font-medium text-[#111315] dark:text-[#f4f2ec] hover:border-stone-900 dark:hover:border-white transition-colors cursor-pointer"
               >
-                File another issue
+                File Another Report
               </button>
             </div>
-          </motion.div>
-        ) : (
-          // REPORT FORM
-          <motion.div 
-            key="form"
-            variants={containerVariants}
-            initial="hidden"
-            animate="show"
-            className="w-full max-w-2xl mx-auto"
-          >
-            <motion.div variants={itemVariants} className="text-center mb-10">
-              <h1 className="text-4xl sm:text-[44px] font-bold text-[#1C1C1E] dark:text-white tracking-tight leading-none mb-3">Report an issue</h1>
-              <p className="text-lg text-[#8E8E93] tracking-apple">Help us improve your community.</p>
-            </motion.div>
 
-            <form onSubmit={handleSubmit} className="space-y-8">
-              
-              {/* Photo Upload Card */}
-              <motion.div variants={itemVariants} className="relative group">
-                <div 
-                  onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrop}
-                  onClick={() => !fileState && fileInputRef.current?.click()}
-                  onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !fileState) fileInputRef.current?.click(); }}
-                  tabIndex={0}
-                  className={`
-                    w-full min-h-[280px] rounded-[32px] p-6 flex flex-col items-center justify-center text-center cursor-pointer overflow-hidden outline-none
-                    border-2 transition-all duration-300 ease-out focus-visible:ring-4 focus-visible:ring-[#007AFF]/30
-                    ${dragActive ? 'border-[#007AFF] bg-[#007AFF]/5 scale-[1.02]' : 'border-dashed border-black/10 dark:border-white/10 bg-white/50 dark:bg-[#1C1C1E]/50 hover:bg-white dark:hover:bg-[#2C2C2E]'}
-                    ${uploadError ? 'border-red-500 bg-red-50 dark:bg-red-900/10' : ''}
-                    ${fileState ? 'border-transparent border-solid bg-[#F2F2F7] dark:bg-[#1C1C1E] shadow-sm' : ''}
-                  `}
-                >
-                  {previewUrl ? (
-                    <div className="relative w-full h-full flex flex-col items-center justify-center">
-                      {fileState?.type.startsWith('video/') ? (
-                        <video src={previewUrl} controls className="max-h-64 rounded-2xl bg-black object-cover w-full h-full absolute inset-0" />
-                      ) : (
-                        <img src={previewUrl} alt="Preview" className="max-h-64 w-auto object-cover rounded-2xl shadow-sm z-10" />
-                      )}
-                      <div className="absolute top-4 right-4 z-20 flex items-center justify-center transition-opacity">
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); setFileState(null); setPreviewUrl(null); if(fileInputRef.current) fileInputRef.current.value = ""; }}
-                          className="flex items-center gap-1.5 px-4 py-2 bg-black/60 backdrop-blur-md text-white rounded-full font-semibold shadow-xl hover:scale-105 transition-transform text-sm"
-                        >
-                          <X className="w-4 h-4" /> Replace
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center z-10">
-                      <motion.div 
-                        animate={{ y: dragActive && !prefersReducedMotion ? -10 : 0 }}
-                        className="w-16 h-16 bg-white dark:bg-[#2C2C2E] rounded-full shadow-sm flex items-center justify-center mb-4 text-[#007AFF] group-hover:shadow-md transition-shadow"
-                      >
-                         <Camera className={`w-8 h-8 ${!prefersReducedMotion && 'group-hover:animate-bounce'}`} />
-                      </motion.div>
-                      <p className="text-[19px] font-semibold text-[#1C1C1E] dark:text-white tracking-tight mb-1">Upload a photo</p>
-                      <p className="text-[15px] text-[#8E8E93]">Drag & drop or tap to browse</p>
-                      {uploadError && <p className="text-red-500 text-sm font-medium mt-3 px-4 py-1.5 bg-red-100 dark:bg-red-900/30 rounded-lg">{uploadError}</p>}
-                    </div>
-                  )}
-                  <input ref={fileInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={handlePhotoUpload} />
-                </div>
-              </motion.div>
+            {activeWard && (
+              <WardDirectoryPanel
+                info={activeWard}
+                onOpenEmailModal={() => setEmailModalOpen(true)}
+                hasPhoto={Boolean(receipt.photoUrl || mediaPreview)}
+              />
+            )}
+          </div>
+        </motion.div>
 
-              {/* Smart Location Field */}
-              <motion.div variants={itemVariants} className="space-y-3">
-                <div className="relative">
-                  <div 
-                    onClick={locState === 'idle' || locState === 'error' ? getLocation : undefined}
-                    className={`
-                      w-full p-5 rounded-2xl border flex items-center gap-4 transition-all overflow-hidden
-                      ${locState === 'manual' ? 'border-[#007AFF] bg-white dark:bg-[#1C1C1E] shadow-[0_4px_20px_rgba(0,122,255,0.15)]' : 'bg-white dark:bg-[#1C1C1E] border-black/5 dark:border-white/10 hover:shadow-sm'}
-                      ${(locState === 'idle' || locState === 'error') ? 'cursor-pointer' : ''}
-                    `}
-                  >
-                    <div className="shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E]">
-                      {locState === 'loading' ? <Loader2 className="w-4 h-4 text-[#007AFF] animate-spin" /> : 
-                       locState === 'success' ? <CheckCircle2 className="w-5 h-5 text-[#34C759]" /> :
-                       locState === 'error' ? <AlertCircle className="w-5 h-5 text-red-500" /> :
-                       locState === 'manual' ? <PenLine className="w-4 h-4 text-[#007AFF]" /> :
-                       <MapPin className="w-4 h-4 text-[#8E8E93]" />}
-                    </div>
-                    
-                    <div className="flex-1 min-w-0">
-                      {locState === 'manual' ? (
-                        <input
-                          autoFocus
-                          type="text"
-                          value={manualAddress}
-                          onChange={(e) => setManualAddress(e.target.value)}
-                          placeholder="Type address or landmark..."
-                          className="w-full bg-transparent border-none p-0 focus:ring-0 text-[17px] text-[#1C1C1E] dark:text-white placeholder:text-[#8E8E93]"
-                        />
-                      ) : (
-                        <p className={`text-[17px] truncate ${locState === 'success' ? 'text-[#1C1C1E] dark:text-white font-medium' : 'text-[#8E8E93]'}`}>
-                          {locState === 'loading' ? 'Acquiring GPS lock...' :
-                           locState === 'success' ? address :
-                           locState === 'error' ? 'Location timeout. Tap to retry.' :
-                           'Tap to read your GPS'}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                
-                {locState !== 'manual' && (
-                  <div className="flex justify-end px-2">
-                    <button type="button" onClick={() => setLocState('manual')} className="text-[13px] text-[#007AFF] font-medium hover:underline">
-                      Or type address manually
-                    </button>
-                  </div>
-                )}
-                
-                {/* Municipality Details (Optional/Graceful) */}
-                {(loadingMuni || municipality) && locState === 'success' && (
-                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="px-1 overflow-hidden">
-                     <div className="flex items-center gap-2 text-[13px] text-[#8E8E93]">
-                        <Building2 className="w-4 h-4" />
-                        {loadingMuni ? "Identifying local authority..." : municipality?.municipality?.name}
-                     </div>
-                  </motion.div>
-                )}
-              </motion.div>
-
-              {/* Description Field with Floating Label */}
-              <motion.div variants={itemVariants} className="relative group">
-                <div className={`
-                  relative rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-[#1C1C1E] overflow-hidden transition-shadow focus-within:border-[#007AFF] focus-within:shadow-[0_4px_20px_rgba(0,122,255,0.1)]
-                `}>
-                  <label className={`
-                    absolute left-4 transition-all duration-200 pointer-events-none text-[#8E8E93]
-                    ${description.length > 0 ? 'top-3 text-[12px] font-medium' : 'top-5 text-[17px] group-focus-within:top-3 group-focus-within:text-[12px] group-focus-within:font-medium group-focus-within:text-[#007AFF]'}
-                  `}>
-                    Short description {isAnalyzing && <Loader2 className="w-3 h-3 animate-spin inline ml-2" />}
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value.slice(0, MAX_CHARS))}
-                    className="w-full bg-transparent border-none pt-9 pb-8 px-4 text-[17px] text-[#1C1C1E] dark:text-white focus:ring-0 resize-none outline-none"
-                  />
-                  <div className={`
-                    absolute bottom-3 right-4 text-[12px] font-medium transition-colors
-                    ${description.length >= MAX_CHARS ? 'text-red-500' : description.length >= MAX_CHARS * 0.9 ? 'text-[#D97706]' : 'text-[#8E8E93]'}
-                  `}>
-                    {description.length} / {MAX_CHARS}
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* Submit Section */}
-              <motion.div variants={itemVariants} className="pt-4 flex flex-col items-center">
-                <AnimatePresence mode="wait">
-                  {submitError && (
-                    <motion.div 
-                      key="error"
-                      initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                      className="mb-4 px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm font-medium rounded-full flex items-center gap-2"
-                    >
-                      <AlertCircle className="w-4 h-4" /> {submitError}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                <motion.button
-                  whileTap={!isSubmitting ? { scale: prefersReducedMotion ? 1 : 0.98 } : {}}
-                  type="submit"
-                  disabled={!fileState || !description || isSubmitting || locState === 'loading' || loadingMuni}
-                  className="w-full py-4 bg-[#007AFF] hover:bg-[#0A84FF] text-white text-[17px] font-semibold rounded-[20px] shadow-[0_8px_20px_rgba(0,122,255,0.25)] transition-colors flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" /> Processing...
-                    </>
-                  ) : (
-                    "Submit Report"
-                  )}
-                </motion.button>
-                <p className="mt-4 text-[12px] text-[#8E8E93] text-center max-w-sm">
-                  Reports are securely categorized and automatically escalated to the appropriate local authority.
-                </p>
-              </motion.div>
-
-            </form>
-          </motion.div>
+        {activeWard && (
+          <ComplaintEmailModal
+            open={emailModalOpen}
+            onClose={() => setEmailModalOpen(false)}
+            municipalityInfo={activeWard}
+            address={address}
+            lat={coords.lat}
+            lng={coords.lng}
+            category={receipt.category}
+            severity={receipt.severity}
+            description={description || receipt.escalationSummary}
+            mediaUrl={receipt.photoUrl || uploadedMedia?.mediaUrl}
+            mediaPreview={mediaPreview}
+          />
         )}
-      </AnimatePresence>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b editorial-rule">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400 mb-2">
+            Multimodal Field Intake &amp; Direct Ward Dispatch
+          </p>
+          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#111315] dark:text-[#f4f2ec]">
+            File a Civic Issue Dossier
+          </h1>
+        </div>
+        <span className="font-mono text-xs text-stone-500 dark:text-stone-400">
+          Photo · Video · Multilingual Voice · Gmail to Ward Officials
+        </span>
+      </div>
+
+      {errorMsg && (
+        <div className="gallery-surface rounded-xl p-4 text-sm text-[#d94126] border-[#d94126]/35">
+          {errorMsg}
+        </div>
+      )}
+
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      >
+        {/* Left Column */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="gallery-surface rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#111315] dark:text-[#f4f2ec]">
+                01 · Visual Evidence (Photo or Video)
+              </div>
+              {analyzingMedia && (
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#d94126] font-medium">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Gemini Analyzing...
+                </span>
+              )}
+            </div>
+
+            {mediaPreview ? (
+              <div className="relative rounded-xl overflow-hidden border editorial-rule bg-stone-950">
+                {mediaKind === "video" ? (
+                  <video
+                    src={mediaPreview}
+                    controls
+                    className="w-full max-h-72 object-contain"
+                  />
+                ) : (
+                  <img
+                    src={mediaPreview}
+                    alt="Uploaded civic evidence preview"
+                    className="w-full max-h-72 object-cover"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMediaFile(null);
+                    setMediaPreview(null);
+                    setUploadedMedia(null);
+                    setMediaKind("none");
+                  }}
+                  aria-label="Remove uploaded media"
+                  className="absolute top-3 right-3 p-1.5 rounded-full bg-black/70 text-white hover:bg-[#d94126] transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center gap-3 p-8 rounded-xl border border-dashed border-stone-900/20 dark:border-white/20 hover:border-[#d94126] bg-stone-900/[0.02] dark:bg-white/[0.02] transition-colors cursor-pointer text-center">
+                <div className="flex items-center gap-3 text-stone-700 dark:text-stone-300">
+                  <Camera className="w-7 h-7" />
+                  <Video className="w-7 h-7" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-[#111315] dark:text-[#f4f2ec]">
+                    Upload a street photograph or short video clip
+                  </p>
+                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                    Gemini auto-drafts the report &amp; attaches your photo
+                    directly when emailing ward officials
+                  </p>
+                </div>
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  onChange={handleMediaChange}
+                  className="sr-only"
+                />
+              </label>
+            )}
+          </div>
+
+          <div className="gallery-surface rounded-2xl p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#111315] dark:text-[#f4f2ec]">
+                  02 · Details &amp; Multilingual Voice Intake
+                </div>
+                <p className="text-[11px] font-mono text-stone-500 dark:text-stone-400 mt-0.5">
+                  Speak in English, Hindi, Kannada, Tamil, Telugu, or Marathi
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleVoiceRecording}
+                disabled={transcribing}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-mono font-medium transition-colors cursor-pointer ${
+                  recording
+                    ? "bg-[#d94126] text-white"
+                    : "border border-stone-900/15 dark:border-white/15 text-[#111315] dark:text-[#f4f2ec] hover:border-stone-900 dark:hover:border-white"
+                }`}
+              >
+                {transcribing ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Transcribing...
+                  </>
+                ) : recording ? (
+                  <>
+                    <Square className="w-3.5 h-3.5" />
+                    Stop Recording
+                  </>
+                ) : (
+                  <>
+                    <Mic className="w-3.5 h-3.5 text-[#d94126]" />
+                    Speak Report
+                  </>
+                )}
+              </button>
+            </div>
+
+            {voiceNotice && (
+              <p className="text-xs font-mono text-[#145e42] dark:text-emerald-400">
+                {voiceNotice}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCategory(c.id)}
+                  className={`px-3 py-2 rounded-xl text-xs font-mono font-medium border transition-colors cursor-pointer ${
+                    category === c.id
+                      ? "bg-[#111315] text-white border-[#111315] dark:bg-[#f4f2ec] dark:text-[#111315] dark:border-[#f4f2ec]"
+                      : "bg-transparent border-stone-900/12 dark:border-white/12 text-stone-700 dark:text-stone-300 hover:border-stone-900 dark:hover:border-white"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <label
+                htmlFor="issue-desc"
+                className="block font-mono text-[11px] uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5"
+              >
+                Field Description
+              </label>
+              <textarea
+                id="issue-desc"
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe the hazard, affected lane or landmark, and any immediate risk..."
+                className="w-full rounded-xl p-3.5 bg-white dark:bg-stone-900 border border-stone-900/12 dark:border-white/12 text-sm text-[#111315] dark:text-[#f4f2ec] placeholder:text-stone-400 focus:outline-none focus:border-[#d94126]"
+              />
+            </div>
+
+            <motion.button
+              whileTap={{ scale: 0.99 }}
+              type="submit"
+              disabled={submitting}
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#111315] hover:bg-[#d94126] dark:bg-[#f4f2ec] dark:text-[#111315] dark:hover:bg-[#d94126] dark:hover:text-white text-white font-mono font-medium text-xs shadow-md transition-colors disabled:opacity-60 cursor-pointer"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Filing Ticket &amp; Resolving Ward Officers...
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4" />
+                  Submit Report &amp; Prepare Ward Dispatch
+                </>
+              )}
+            </motion.button>
+          </div>
+        </div>
+
+        {/* Right Column: Live Map Picker + Full Ward & Officer Hierarchy */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="gallery-surface rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#111315] dark:text-[#f4f2ec]">
+                03 · Pin Exact Location
+              </div>
+              <button
+                type="button"
+                onClick={handleLocateGps}
+                disabled={locatingGps}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-stone-900/15 dark:border-white/15 text-xs font-mono font-medium text-[#111315] dark:text-[#f4f2ec] hover:border-stone-900 dark:hover:border-white transition-colors cursor-pointer"
+              >
+                {locatingGps ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Crosshair className="w-3.5 h-3.5 text-[#d94126]" />
+                )}
+                Use My GPS
+              </button>
+            </div>
+
+            <PlacesAutocomplete
+              value={address}
+              onChange={setAddress}
+              onPlaceSelect={(place) => {
+                setAddress(place.address);
+                setCoords({ lat: place.lat, lng: place.lng });
+              }}
+              placeholder="Search street address or landmark..."
+            />
+
+            <div className="h-64 w-full rounded-xl overflow-hidden border editorial-rule bg-stone-200 dark:bg-stone-900">
+              {mapsApiKey ? (
+                <GoogleMap
+                  defaultCenter={DEFAULT_CENTER}
+                  defaultZoom={14}
+                  mapId="DEMO_MAP_ID"
+                  internalUsageAttributionIds={["gmp_mcp_codeassist_v1_aistudio"]}
+                  gestureHandling="greedy"
+                  onClick={(ev) => {
+                    const latLng = ev.detail?.latLng;
+                    if (latLng) {
+                      setCoords({ lat: latLng.lat, lng: latLng.lng });
+                      reverseGeocode(latLng.lat, latLng.lng);
+                    }
+                  }}
+                >
+                  <MapCameraSync center={coords} />
+                  <AdvancedMarker
+                    position={coords}
+                    draggable
+                    onDragEnd={(ev) => {
+                      const pos = ev.latLng;
+                      if (pos) {
+                        const lat =
+                          typeof pos.lat === "function"
+                            ? pos.lat()
+                            : (pos as any).lat;
+                        const lng =
+                          typeof pos.lng === "function"
+                            ? pos.lng()
+                            : (pos as any).lng;
+                        setCoords({ lat, lng });
+                        reverseGeocode(lat, lng);
+                      }
+                    }}
+                  >
+                    <Pin
+                      background="#d94126"
+                      borderColor="#f6f4ef"
+                      glyphColor="#f6f4ef"
+                    />
+                  </AdvancedMarker>
+                </GoogleMap>
+              ) : (
+                <div className="h-full flex items-center justify-center text-xs font-mono text-stone-500">
+                  Google Maps key loading...
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between text-xs font-mono text-stone-500 dark:text-stone-400">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#d94126]" />
+                Tap map or drag pin to refine spot
+              </span>
+              <span className="tabular-nums">
+                {coords.lat.toFixed(5)}°, {coords.lng.toFixed(5)}°
+              </span>
+            </div>
+          </div>
+
+          {/* 04 · Complete Ward Hierarchy & Direct Gmail Dispatch */}
+          <div className="gallery-surface rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#111315] dark:text-[#f4f2ec]">
+                  04 · Ward Hierarchy &amp; Responsible Officials
+                </div>
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                  Pulls Ward Councillor, Roads, Water, Lighting, Sanitation &amp;
+                  Commissioner contacts via Google Search
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={fetchWardHierarchy}
+                disabled={findingAuthority}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#145e42] hover:bg-[#197452] text-white text-xs font-mono font-medium transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {findingAuthority ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Scanning Ward Directory...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Find Ward Officials
+                  </>
+                )}
+              </button>
+            </div>
+
+            {municipalityInfo ? (
+              <WardDirectoryPanel
+                info={municipalityInfo}
+                onOpenEmailModal={() => setEmailModalOpen(true)}
+                hasPhoto={Boolean(uploadedMedia?.mediaUrl || mediaPreview)}
+              />
+            ) : (
+              <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+                Click &ldquo;Find Ward Officials&rdquo; to pull the exact Ward
+                number, Councillor/Corporator, Roads &amp; Water engineers,
+                Sanitation officers, and official emails—then send your
+                complaint with attached street photos directly via Gmail.
+              </p>
+            )}
+          </div>
+        </div>
+      </form>
+
+      {municipalityInfo && (
+        <ComplaintEmailModal
+          open={emailModalOpen}
+          onClose={() => setEmailModalOpen(false)}
+          municipalityInfo={municipalityInfo}
+          address={address}
+          lat={coords.lat}
+          lng={coords.lng}
+          category={category}
+          severity={estimatedSeverity}
+          description={description || `Civic issue reported at ${address}`}
+          mediaUrl={uploadedMedia?.mediaUrl}
+          mediaPreview={mediaPreview}
+        />
+      )}
     </div>
   );
 }

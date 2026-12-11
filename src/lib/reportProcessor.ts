@@ -1,254 +1,276 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { collection, query, where, getDocs, doc, setDoc, updateDoc, Timestamp, Firestore } from "firebase/firestore";
+import fs from "fs";
 
-// Haversine formula to calculate distance in meters
-function getDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 6371e3; // metres
-  const φ1 = lat1 * Math.PI/180;
-  const φ2 = lat2 * Math.PI/180;
-  const Δφ = (lat2-lat1) * Math.PI/180;
-  const Δλ = (lon2-lon1) * Math.PI/180;
+export type CivicCategory =
+  | "pothole"
+  | "garbage"
+  | "streetlight"
+  | "water_leak"
+  | "road_damage"
+  | "other";
 
-  const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-          Math.cos(φ1) * Math.cos(φ2) *
-          Math.sin(Δλ/2) * Math.sin(Δλ/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-
-  return R * c; // in metres
+export interface ExistingReportRef {
+  id: string;
+  category: string;
+  status: string;
+  lat: number;
+  lng: number;
+  corroborationCount?: number;
 }
 
-export async function processReportLogic(
-  db: Firestore,
+export interface TriageResult {
+  category: CivicCategory;
+  severity: number;
+  summary: string;
+  priorityScore: number;
+  escalationSummary: string;
+  isDuplicate: boolean;
+  duplicateId: string | null;
+}
+
+const VALID_CATEGORIES: CivicCategory[] = [
+  "pothole",
+  "garbage",
+  "streetlight",
+  "water_leak",
+  "road_damage",
+  "other",
+];
+
+// Haversine formula to calculate distance in meters
+export function getDistanceMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const R = 6371e3;
+  const phi1 = (lat1 * Math.PI) / 180;
+  const phi2 = (lat2 * Math.PI) / 180;
+  const dPhi = ((lat2 - lat1) * Math.PI) / 180;
+  const dLambda = ((lon2 - lon1) * Math.PI) / 180;
+
+  const a =
+    Math.sin(dPhi / 2) * Math.sin(dPhi / 2) +
+    Math.cos(phi1) *
+      Math.cos(phi2) *
+      Math.sin(dLambda / 2) *
+      Math.sin(dLambda / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return R * c;
+}
+
+export function normalizeCategory(raw?: string): CivicCategory {
+  if (!raw) return "other";
+  const lower = raw.toLowerCase().trim();
+  if (VALID_CATEGORIES.includes(lower as CivicCategory)) {
+    return lower as CivicCategory;
+  }
+  if (lower.includes("pothole")) return "pothole";
+  if (lower.includes("water") || lower.includes("leak") || lower.includes("pipe"))
+    return "water_leak";
+  if (lower.includes("light") || lower.includes("lamp") || lower.includes("pole"))
+    return "streetlight";
+  if (lower.includes("garbage") || lower.includes("waste") || lower.includes("sanitation") || lower.includes("trash"))
+    return "garbage";
+  if (lower.includes("road") || lower.includes("asphalt") || lower.includes("pavement") || lower.includes("infrastructure"))
+    return "road_damage";
+  return "other";
+}
+
+export function findNearbyDuplicate(
+  lat: number,
+  lng: number,
+  category: CivicCategory,
+  existingReports: ExistingReportRef[],
+  radiusMeters = 150
+): string | null {
+  for (const report of existingReports) {
+    if (!report || !report.id) continue;
+    if (report.status !== "open" && report.status !== "verified") continue;
+    if (normalizeCategory(report.category) !== category) continue;
+    if (
+      typeof report.lat !== "number" ||
+      typeof report.lng !== "number" ||
+      Number.isNaN(report.lat) ||
+      Number.isNaN(report.lng)
+    ) {
+      continue;
+    }
+    const dist = getDistanceMeters(lat, lng, report.lat, report.lng);
+    if (dist <= radiusMeters) {
+      return report.id;
+    }
+  }
+  return null;
+}
+
+export function calculatePriorityScore(
+  severity: number,
+  corroborationCount = 0,
+  category: CivicCategory = "other"
+): number {
+  const clampedSeverity = Math.max(1, Math.min(5, Math.round(severity)));
+  const categoryBoost =
+    category === "water_leak" || category === "pothole"
+      ? 12
+      : category === "streetlight" || category === "garbage"
+      ? 8
+      : 4;
+  return Math.min(
+    100,
+    clampedSeverity * 16 + categoryBoost + Math.min(20, corroborationCount * 3)
+  );
+}
+
+export async function triageReportWithGemini(
   ai: GoogleGenAI,
-  payload: { description: string, photoUrl: string, lat: number, lng: number, reporterId: string, reporterName: string, address: string, localFilePath?: string, mimeType?: string, municipalityInfo?: any }
-) {
-  const { description, photoUrl, lat, lng, reporterId, reporterName, address, localFilePath, mimeType, municipalityInfo } = payload;
+  payload: {
+    description: string;
+    lat: number;
+    lng: number;
+    address?: string;
+    preferredCategory?: string;
+    localFilePath?: string | null;
+    mimeType?: string | null;
+    existingReports?: ExistingReportRef[];
+  }
+): Promise<TriageResult> {
+  const {
+    description,
+    lat,
+    lng,
+    address,
+    preferredCategory,
+    localFilePath,
+    mimeType,
+    existingReports = [],
+  } = payload;
 
-  const toolsSchemaArray = [
+  const parts: any[] = [
     {
-      name: "classify_issue",
-      description: "Analyzes the provided civic issue details to categorize it, determine its initial severity, and generate a concise summary.",
-      parameters: {
-        type: Type.OBJECT,
-        properties: {
-          category: { type: Type.STRING, enum: ["sanitation", "public_nuisance", "infrastructure", "other"] },
-          severity: { type: Type.INTEGER, description: "severity 1 to 5" },
-          summary: { type: Type.STRING }
-        },
-        required: ["category", "severity", "summary"]
-      }
+      text: `You are a municipal civic infrastructure triage specialist.
+Analyze this citizen report and return structured triage metadata.
+
+Location: ${address || `${lat.toFixed(5)}, ${lng.toFixed(5)}`} (lat=${lat}, lng=${lng})
+Citizen Description: "${description || "Civic issue reported via visual evidence."}"
+User-suggested category (optional): "${preferredCategory || "auto"}"
+
+Classify into exactly one category from: pothole, garbage, streetlight, water_leak, road_damage, other.
+Rate severity from 1 (minor aesthetic issue) to 5 (immediate public safety or utility hazard).
+Provide a crisp 1-sentence summary and a formal 2-sentence municipal escalation brief.`,
     },
-    {
-      name: "check_duplicates",
-      description: "Queries the database to check for existing open or verified civic reports within a 150-meter radius of the given coordinates.",
-      parameters: {
-        type: Type.OBJECT,
-        properties: {
-          lat: { type: Type.NUMBER },
-          lng: { type: Type.NUMBER },
-          category: { type: Type.STRING, enum: ["sanitation", "public_nuisance", "infrastructure", "other"] }
-        },
-        required: ["lat", "lng", "category"]
-      }
-    },
-    {
-      name: "assign_priority",
-      description: "Calculates a dynamic priority score for a new standalone report based on its severity rating, active community corroboration, and elapsed time.",
-      parameters: {
-        type: Type.OBJECT,
-        properties: {
-          severity: { type: Type.INTEGER },
-          corroborationCount: { type: Type.INTEGER },
-          ageHours: { type: Type.INTEGER }
-        },
-        required: ["severity", "corroborationCount", "ageHours"]
-      }
-    },
-    {
-      name: "draft_escalation",
-      description: "Generates a formal 2-3 sentence communication summary designed to be routed directly to municipal authorities.",
-      parameters: {
-        type: Type.OBJECT,
-        properties: {
-          category: { type: Type.STRING, enum: ["sanitation", "public_nuisance", "infrastructure", "other"] },
-          severity: { type: Type.INTEGER },
-          address: { type: Type.STRING },
-          description: { type: Type.STRING }
-        },
-        required: ["category", "severity", "address", "description"]
-      }
-    }
   ];
 
-  const chat = ai.chats.create({
-    model: 'gemini-2.5-flash',
-    config: {
-      tools: [{ functionDeclarations: toolsSchemaArray }],
-      systemInstruction: `You are a civic issue processing agent enforcing the Swachh Bharat Abhiyan (Clean India Mission). Follow these steps strictly in order:
-      1. ALWAYS call classify_issue first based on the provided description. Use 'sanitation' for garbage, waste, or dead animals. Use 'public_nuisance' for open urination, illegal dumping, or noise. Use 'infrastructure' for potholes or broken lights.
-      2. ALWAYS call check_duplicates next using the coordinates and the category from step 1.
-      3. After check_duplicates returns a result, EITHER:
-         - If duplicateFound is true, you are done. Do NOT call any more tools.
-         - If duplicateFound is false, call BOTH assign_priority AND draft_escalation before finishing. Note: if category is 'sanitation' or 'public_nuisance', assign a slightly higher severity/priority.
-      You must chain these tools in this exact order. Do not skip any steps.
-      `
-    }
-  });
-
-  // Build initial message content
-  const userParts: any[] = [
-    { text: `Process this civic issue report.\n\nLocation: lat=${lat}, lng=${lng}, address="${address || 'unknown'}"\nDescription: "${description || 'No description provided'}"` }
-  ];
-
-  if (localFilePath && mimeType) {
-    console.log(`[Agent] Uploading file to Gemini: ${localFilePath}`);
-    const uploadResult = await ai.files.upload({
-      file: localFilePath,
-      config: { mimeType }
-    });
-    userParts.push({ fileData: { fileUri: uploadResult.uri, mimeType: uploadResult.mimeType } });
-  } else if (photoUrl && photoUrl.startsWith('data:image/')) {
-    const inlineMimeType = photoUrl.substring(5, photoUrl.indexOf(';'));
-    const data = photoUrl.substring(photoUrl.indexOf(',') + 1);
-    userParts.push({ inlineData: { data, mimeType: inlineMimeType } });
-  }
-
-  console.log('[Agent] Starting report processing pipeline...');
-  let response = await chat.sendMessage({ message: userParts } as any);
-
-  let finalData: any = {};
-  let isDuplicate = false;
-  let duplicateId: string | null = null;
-
-  // Agentic loop — max 6 turns to handle all tool calls
-  for (let turn = 0; turn < 6; turn++) {
-    const functionCalls = response.functionCalls;
-
-    if (!functionCalls || functionCalls.length === 0) {
-      console.log(`[Agent] Turn ${turn + 1}: No function calls — agent finished.`);
-      break;
-    }
-
-    console.log(`[Agent] Turn ${turn + 1}: Executing ${functionCalls.length} tool(s): ${functionCalls.map(c => c.name).join(', ')}`);
-
-    // Execute all function calls in this turn and collect responses
-    const functionResponseParts: any[] = [];
-
-    for (const call of functionCalls) {
-      let callResult: any = { status: "success" };
-
-      if (call.name === "classify_issue") {
-        finalData.classify_issue = call.args;
-        callResult = {
-          classified: true,
-          category: call.args.category,
-          severity: call.args.severity,
-          summary: call.args.summary
-        };
-        console.log(`  ✓ classify_issue → category=${call.args.category}, severity=${call.args.severity}`);
-
-      } else if (call.name === "check_duplicates") {
-        // Query Firestore for nearby reports in same category
-        const q = query(
-          collection(db, "reports"),
-          where("category", "==", call.args.category),
-          where("status", "in", ["open", "verified"])
-        );
-        const docsSnap = await getDocs(q);
-        let foundDup: string | null = null;
-
-        docsSnap.forEach(d => {
-          const data = d.data();
-          if (
-            typeof data.lat === 'number' &&
-            typeof data.lng === 'number' &&
-            !isNaN(data.lat) &&
-            !isNaN(data.lng)
-          ) {
-            const dist = getDistance(lat, lng, data.lat, data.lng);
-            if (dist <= 150 && !foundDup) {
-              foundDup = d.id;
-            }
-          }
-        });
-
-        if (foundDup) {
-          callResult = { duplicateFound: true, duplicateId: foundDup };
-          isDuplicate = true;
-          duplicateId = foundDup;
-          console.log(`  ✓ check_duplicates → DUPLICATE FOUND: ${foundDup}`);
-        } else {
-          callResult = { duplicateFound: false, duplicateId: null };
-          console.log(`  ✓ check_duplicates → No duplicate found`);
-        }
-
-      } else if (call.name === "assign_priority") {
-        finalData.assign_priority = call.args;
-        const score = (Number(call.args.severity) * 10) + Number(call.args.corroborationCount) + Number(call.args.ageHours);
-        callResult = { priorityScore: score };
-        finalData.priorityScore = score;
-        console.log(`  ✓ assign_priority → score=${score}`);
-
-      } else if (call.name === "draft_escalation") {
-        finalData.draft_escalation = call.args;
-        callResult = { drafted: true, summary: `Escalation drafted for ${call.args.category} at ${call.args.address}` };
-        console.log(`  ✓ draft_escalation → drafted for ${call.args.category}`);
-      }
-
-      // CORRECT @google/genai v2 format: functionResponse parts
-      functionResponseParts.push({
-        functionResponse: {
-          id: call.id,
-          name: call.name,
-          response: callResult
-        }
+  if (localFilePath && mimeType && fs.existsSync(localFilePath)) {
+    const stat = fs.statSync(localFilePath);
+    if (mimeType.startsWith("image/") && stat.size <= 8 * 1024 * 1024) {
+      const base64Data = fs.readFileSync(localFilePath).toString("base64");
+      parts.push({ inlineData: { data: base64Data, mimeType } });
+    } else if (
+      (mimeType.startsWith("video/") || mimeType.startsWith("image/")) &&
+      stat.size <= 20 * 1024 * 1024
+    ) {
+      const uploadResult = await ai.files.upload({
+        file: localFilePath,
+        config: { mimeType },
+      });
+      parts.push({
+        fileData: { fileUri: uploadResult.uri, mimeType: uploadResult.mimeType },
       });
     }
-
-    // Send all function responses back to the model in one turn
-    response = await chat.sendMessage({ message: functionResponseParts } as any);
   }
 
-  console.log('[Agent] Pipeline complete. Writing to Firestore...');
+  let parsed: {
+    category?: string;
+    severity?: number;
+    summary?: string;
+    escalationSummary?: string;
+  } = {};
 
-  // Final writes to Firestore
-  if (isDuplicate && duplicateId) {
-    // Increment corroboration count on existing report
-    const docRef = doc(db, "reports", duplicateId);
-    const existingSnap = await getDocs(query(collection(db, "reports"), where("__name__", "==", duplicateId)));
-    if (!existingSnap.empty) {
-      const docData = existingSnap.docs[0].data();
-      await updateDoc(docRef, {
-        corroborationCount: (docData.corroborationCount || 0) + 1,
-        status: "verified"
-      });
-    }
-    console.log(`[Agent] Incremented corroboration on duplicate report ${duplicateId}`);
-    return { message: "This issue was already reported — your report helped confirm it.", isDuplicate: true };
-  } else {
-    // Create new Firestore document
-    const newRef = doc(collection(db, "reports"));
-    await setDoc(newRef, {
-      category: finalData.classify_issue?.category || "other",
-      severity: finalData.classify_issue?.severity || 1,
-      summary: finalData.classify_issue?.summary || "",
-      status: "open",
-      lat,
-      lng,
-      address: address || "",
-      photoUrl: photoUrl || "",
-      description: description || "",
-      reporterId,
-      reporterName,
-      priorityScore: finalData.priorityScore || 10,
-      escalationSummary: finalData.draft_escalation?.description || finalData.classify_issue?.summary || "A new civic issue has been reported.",
-      corroborationCount: 0,
-      createdAt: Timestamp.now(),
-      resolvedAt: null,
-      resolvedPhotoUrl: null,
-      municipalityInfo: municipalityInfo || null
+  const triageConfig = {
+    responseMimeType: "application/json",
+    responseSchema: {
+      type: Type.OBJECT,
+      properties: {
+        category: {
+          type: Type.STRING,
+          enum: [
+            "pothole",
+            "garbage",
+            "streetlight",
+            "water_leak",
+            "road_damage",
+            "other",
+          ],
+        },
+        severity: {
+          type: Type.INTEGER,
+          description: "Severity rating from 1 to 5",
+        },
+        summary: {
+          type: Type.STRING,
+          description: "Concise 1-sentence summary of the civic issue",
+        },
+        escalationSummary: {
+          type: Type.STRING,
+          description:
+            "Formal 2-sentence brief suitable for routing to municipal engineers",
+        },
+      },
+      required: ["category", "severity", "summary", "escalationSummary"],
+    },
+  };
+
+  let response;
+  try {
+    response = await ai.models.generateContent({
+      model: "gemini-4-hydrogen",
+      contents: [{ role: "user", parts }],
+      config: triageConfig,
     });
-    console.log(`[Agent] Created new report document: ${newRef.id}`);
-    return { message: "Report submitted successfully.", isDuplicate: false, id: newRef.id };
+  } catch (err: any) {
+    const status = Number(err?.status || err?.statusCode) || 0;
+    if (status === 503 || status === 500) {
+      response = await ai.models.generateContent({
+        model: "gemini-3.5-flash-lite",
+        contents: [{ role: "user", parts }],
+        config: triageConfig,
+      });
+    } else {
+      throw err;
+    }
   }
+  parsed = JSON.parse(response.text || "{}");
+
+  const category = normalizeCategory(
+    parsed.category || preferredCategory || description
+  );
+  const severity = Math.max(
+    1,
+    Math.min(5, Math.round(Number(parsed.severity) || 3))
+  );
+  const summary =
+    parsed.summary?.trim() ||
+    description.slice(0, 140) ||
+    `Reported ${category.replace("_", " ")} issue`;
+  const escalationSummary =
+    parsed.escalationSummary?.trim() ||
+    `Formal escalation for ${category.replace("_", " ")} at ${
+      address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+    }. Field inspection and corrective maintenance requested at priority level ${severity}/5.`;
+
+  const duplicateId = findNearbyDuplicate(lat, lng, category, existingReports);
+  const priorityScore = calculatePriorityScore(severity, 0, category);
+
+  return {
+    category,
+    severity,
+    summary,
+    priorityScore,
+    escalationSummary,
+    isDuplicate: Boolean(duplicateId),
+    duplicateId,
+  };
 }

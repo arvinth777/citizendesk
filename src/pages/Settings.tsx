@@ -1,98 +1,126 @@
-import { useTranslation } from 'react-i18next';
-import { useTheme } from '../hooks/useTheme';
-import { Globe, Moon, Sun, Monitor } from 'lucide-react';
-import { motion } from "motion/react";
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { Globe, LogOut, ShieldCheck, Sun, Moon, Monitor } from "lucide-react";
+import { useTheme } from "../hooks/useTheme";
 
-export default function Settings() {
+interface SettingsProps {
+  user: any;
+  isDemoMode: boolean;
+  onLogout: () => void;
+}
+
+export function Settings({ user, isDemoMode, onLogout }: SettingsProps) {
   const { t, i18n } = useTranslation();
   const { theme, setTheme } = useTheme();
 
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
-    try {
-      localStorage.setItem('i18nextLng', lng);
-    } catch (e) {
-      console.warn('localStorage not accessible', e);
-    }
-  };
-
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="max-w-4xl mx-auto mt-6 space-y-8"
-    >
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold text-slate-900 dark:text-white mb-2 tracking-tight">{t('Application Settings')}</h1>
-        <p className="text-slate-600 dark:text-slate-400">{t('Manage your preferences and accessibility settings.')}</p>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 space-y-6">
+      <div className="pb-6 border-b editorial-rule">
+        <p className="font-mono text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400 mb-2">
+          {t("Workspace Preferences")}
+        </p>
+        <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#111315] dark:text-[#f4f2ec]">
+          {t("Settings & Account")}
+        </h1>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-[32px] shadow-sm border border-slate-200 dark:border-slate-800 p-8 space-y-8">
-        
-        {/* Language Selection */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="w-10 h-10 bg-[#E5F0FF] dark:bg-[#007AFF]/20 text-[#007AFF] dark:text-[#66B2FF] rounded-full flex items-center justify-center flex-shrink-0 mt-1 sm:mt-0">
-              <Globe className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t('Interface Language')}</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{t('Select your preferred language for the application interface.')}</p>
-            </div>
+      <div className="gallery-surface rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-full bg-[#111315] dark:bg-[#f4f2ec] flex items-center justify-center text-white dark:text-[#111315]">
+            <ShieldCheck className="w-6 h-6" />
           </div>
-          <div className="sm:w-64 pl-14 sm:pl-0">
-            <select
-              value={i18n.language}
-              onChange={(e) => changeLanguage(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-3 px-4 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF] transition-colors cursor-pointer appearance-none"
-            >
-              <option value="en">{t('English')}</option>
-              <option value="ta">{t('Tamil')}</option>
-              <option value="hi">{t('Hindi')}</option>
-            </select>
+          <div>
+            <h2 className="font-serif text-lg font-medium text-[#111315] dark:text-[#f4f2ec]">
+              {user?.displayName || "Citizen"}
+            </h2>
+            <p className="font-mono text-xs text-stone-500 dark:text-stone-400">
+              {user?.email ||
+                (isDemoMode ? "Demo Workspace Session" : "Anonymous Guest")}
+            </p>
           </div>
         </div>
 
-        <div className="w-full h-px bg-slate-100 dark:bg-slate-800"></div>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d94126]/40 text-[#d94126] hover:bg-[#d94126]/10 text-xs font-mono font-medium transition-colors cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          {t("Sign Out")}
+        </button>
+      </div>
 
-        {/* Theme Selection */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="w-10 h-10 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-full flex items-center justify-center flex-shrink-0 mt-1 sm:mt-0">
-              {theme === 'light' ? <Sun className="w-5 h-5" /> : theme === 'dark' ? <Moon className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t('Dark Mode')}</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{t('Toggle between light, dark, and system themes.')}</p>
-            </div>
-          </div>
-          <div className="sm:w-64 pl-14 sm:pl-0 flex gap-2">
-            <button
-              onClick={() => setTheme('light')}
-              className={`flex-1 py-3 px-4 rounded-xl border transition-colors flex justify-center items-center ${theme === 'light' ? 'bg-[#007AFF] text-white border-[#007AFF]' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
-              title="Light"
-            >
-              <Sun className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setTheme('dark')}
-              className={`flex-1 py-3 px-4 rounded-xl border transition-colors flex justify-center items-center ${theme === 'dark' ? 'bg-[#007AFF] text-white border-[#007AFF]' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
-              title="Dark"
-            >
-              <Moon className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setTheme('system')}
-              className={`flex-1 py-3 px-4 rounded-xl border transition-colors flex justify-center items-center ${theme === 'system' ? 'bg-[#007AFF] text-white border-[#007AFF]' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
-              title="System"
-            >
-              <Monitor className="w-5 h-5" />
-            </button>
+      <div className="gallery-surface rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <Sun className="w-4 h-4 text-[#d94126]" />
+          <div>
+            <h3 className="font-serif text-base font-medium text-[#111315] dark:text-[#f4f2ec]">
+              {t("Appearance")}
+            </h3>
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              {t("Switch between warm travertine daylight and obsidian dusk.")}
+            </p>
           </div>
         </div>
 
+        <div className="flex items-center gap-1.5">
+          {[
+            { id: "light" as const, label: t("Light"), icon: Sun },
+            { id: "dark" as const, label: t("Dark"), icon: Moon },
+            { id: "system" as const, label: t("System"), icon: Monitor },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setTheme(opt.id)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-medium border transition-colors cursor-pointer ${
+                theme === opt.id
+                  ? "bg-[#111315] text-white border-[#111315] dark:bg-[#f4f2ec] dark:text-[#111315] dark:border-[#f4f2ec]"
+                  : "bg-transparent border-stone-900/15 dark:border-white/15 text-stone-700 dark:text-stone-300 hover:border-stone-900 dark:hover:border-white"
+              }`}
+            >
+              <opt.icon className="w-3.5 h-3.5" />
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
-    </motion.div>
+
+      <div className="gallery-surface rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <Globe className="w-4 h-4 text-[#145e42] dark:text-emerald-400" />
+          <div>
+            <h3 className="font-serif text-base font-medium text-[#111315] dark:text-[#f4f2ec]">
+              {t("Interface Language")}
+            </h3>
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              {t("Choose your preferred display locale.")}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {[
+            { code: "en", label: "English" },
+            { code: "hi", label: "हिन्दी" },
+            { code: "kn", label: "ಕನ್ನಡ" },
+            { code: "ta", label: "தமிழ்" },
+          ].map((lang) => (
+            <button
+              key={lang.code}
+              type="button"
+              onClick={() => i18n.changeLanguage(lang.code)}
+              className={`px-3 py-1.5 rounded-full text-xs font-mono font-medium border transition-colors cursor-pointer ${
+                i18n.language === lang.code
+                  ? "bg-[#111315] text-white border-[#111315] dark:bg-[#f4f2ec] dark:text-[#111315] dark:border-[#f4f2ec]"
+                  : "bg-transparent border-stone-900/15 dark:border-white/15 text-stone-700 dark:text-stone-300 hover:border-stone-900 dark:hover:border-white"
+              }`}
+            >
+              {lang.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

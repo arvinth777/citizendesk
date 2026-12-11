@@ -1,121 +1,259 @@
-import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
-import { AnimatePresence } from "motion/react";
-import { lazy, Suspense, useEffect, useState } from "react";
-import PageTransition from "./components/PageTransition";
-import Navigation from "./components/Navigation";
-import NotificationListener from "./components/NotificationListener";
+import React, { useEffect, useState } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
+import { onAuthStateChanged } from "firebase/auth";
+import { APIProvider } from "@vis.gl/react-google-maps";
+import { AnimatePresence, motion } from "motion/react";
+import { AlertTriangle, ExternalLink } from "lucide-react";
+import { auth, isAdminEmail, logout } from "./lib/firebase";
+import { CivicDataProvider } from "./context/CivicDataContext";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Navigation } from "./components/Navigation";
 import { useTheme } from "./hooks/useTheme";
-import { User, onAuthStateChanged } from "firebase/auth";
-import { auth } from "./lib/firebase";
-import Login from "./pages/Login";
+import { Home } from "./pages/Home";
+import { MapPage } from "./pages/Map";
+import { Report } from "./pages/Report";
+import { MyReports } from "./pages/MyReports";
+import { Dashboard } from "./pages/Dashboard";
+import { Admin } from "./pages/Admin";
+import { Settings } from "./pages/Settings";
+import { Login } from "./pages/Login";
+import { CivicChatbotDrawer } from "./components/CivicChatbotDrawer";
 
-// Lazy-load heavy route pages — each gets its own chunk for faster initial load
-const Home = lazy(() => import("./pages/Home"));
-const Report = lazy(() => import("./pages/Report"));
-const MapPage = lazy(() => import("./pages/Map"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const MyReports = lazy(() => import("./pages/MyReports"));
-const Settings = lazy(() => import("./pages/Settings"));
-const Admin = lazy(() => import("./pages/Admin"));
-
-// --- MOCK USER: Auth bypassed for testing ---
-const MOCK_USER: User = {
-  uid: "test-user-001",
-  displayName: "Test User",
-  email: "test@citizendesk.dev",
-  photoURL: null,
-  emailVerified: true,
-  isAnonymous: false,
-  metadata: {} as any,
-  providerData: [],
-  refreshToken: "",
-  tenantId: null,
-  delete: async () => {},
-  getIdToken: async () => "mock-token",
-  getIdTokenResult: async () => ({} as any),
-  reload: async () => {},
-  toJSON: () => ({}),
-  phoneNumber: null,
-  providerId: "google.com",
-} as unknown as User;
-
-const GUEST_USER: User = {
-  ...MOCK_USER,
-  uid: "guest-user-001",
-  displayName: "Guest Citizen",
-  email: "guest@citizendesk.dev",
-  isAnonymous: true,
-} as unknown as User;
-
-function AnimatedRoutes({ user, isAdmin }: { user: User, isAdmin: boolean }) {
-  const location = useLocation();
-  
+function getMapsApiKey(): string {
   return (
-    <Suspense fallback={
-      <div className="flex-1 flex items-center justify-center min-h-[50vh]">
-        <div className="w-8 h-8 rounded-full border-4 border-[#007AFF]/20 border-t-[#007AFF] animate-spin" />
-      </div>
-    }>
-      <AnimatePresence mode="wait">
-        {/* @ts-expect-error Routes accepts key prop natively but TS types are missing it */}
-        <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<PageTransition><Home /></PageTransition>} />
-          <Route path="/report" element={<PageTransition><Report user={user} /></PageTransition>} />
-          <Route path="/map" element={<PageTransition><MapPage user={user} /></PageTransition>} />
-          <Route path="/dashboard" element={<PageTransition><Dashboard user={user} /></PageTransition>} />
-          <Route path="/my-reports" element={<PageTransition><MyReports user={user} /></PageTransition>} />
-          <Route path="/settings" element={<PageTransition><Settings /></PageTransition>} />
-          <Route path="/admin" element={isAdmin ? <PageTransition><Admin /></PageTransition> : <Navigate to="/" replace />} />
+    import.meta.env.VITE_GOOGLE_MAPS_API_KEY ||
+    (typeof window !== "undefined" ? window.ENV?.VITE_GOOGLE_MAPS_API_KEY : "") ||
+    ""
+  );
+}
+
+function AnimatedAppRoutes({
+  activeUser,
+  isAdmin,
+  isDemoMode,
+  mapsApiKey,
+  handleLogout,
+}: {
+  activeUser: any;
+  isAdmin: boolean;
+  isDemoMode: boolean;
+  mapsApiKey: string;
+  handleLogout: () => void;
+}) {
+  const location = useLocation();
+
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -8 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <Routes location={location}>
+          <Route
+            path="/"
+            element={<Home user={activeUser} isDemoMode={isDemoMode} />}
+          />
+          <Route
+            path="/map"
+            element={
+              <MapPage
+                user={activeUser}
+                isAdmin={isAdmin}
+                mapsApiKey={mapsApiKey}
+              />
+            }
+          />
+          <Route
+            path="/report"
+            element={
+              <Report
+                user={activeUser}
+                isDemoMode={isDemoMode}
+                mapsApiKey={mapsApiKey}
+              />
+            }
+          />
+          <Route
+            path="/my-reports"
+            element={<MyReports user={activeUser} />}
+          />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route
+            path="/admin"
+            element={
+              isAdmin ? (
+                <Admin
+                  user={activeUser}
+                  isDemoMode={isDemoMode}
+                  mapsApiKey={mapsApiKey}
+                />
+              ) : (
+                <Navigate to="/" replace />
+              )
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <Settings
+                user={activeUser}
+                isDemoMode={isDemoMode}
+                onLogout={handleLogout}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </AnimatePresence>
-    </Suspense>
+      </motion.div>
+    </AnimatePresence>
   );
 }
 
 export default function App() {
   useTheme();
-  
-  const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [demoMode, setDemoMode] = useState(false);
-  const [guestMode, setGuestMode] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(() => {
+    return (
+      typeof window !== "undefined" &&
+      localStorage.getItem("cd_demo_mode") === "1"
+    );
+  });
+  const [quotaExceeded, setQuotaExceeded] = useState(false);
+
+  // Mandatory Google Maps Demo Key Quota Banner Listener (Tier 2)
+  useEffect(() => {
+    const handler = () => setQuotaExceeded(true);
+    window.addEventListener("gmp-quota-exceeded", handler);
+    return () => window.removeEventListener("gmp-quota-exceeded", handler);
+  }, []);
 
   useEffect(() => {
+    if (!auth) {
+      setAuthReady(true);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setAuthLoading(false);
+      if (currentUser) {
+        setUser(currentUser);
+        setIsDemoMode(false);
+        localStorage.removeItem("cd_demo_mode");
+      } else {
+        setUser(null);
+      }
+      setAuthReady(true);
     });
     return () => unsubscribe();
   }, []);
 
-  const activeUser = demoMode ? MOCK_USER : guestMode ? GUEST_USER : user;
-  const isAdmin = activeUser?.email === "test@citizendesk.dev";
+  const enterDemoMode = () => {
+    localStorage.setItem("cd_demo_mode", "1");
+    setIsDemoMode(true);
+  };
 
-  if (authLoading) {
+  const handleLogout = async () => {
+    localStorage.removeItem("cd_demo_mode");
+    setIsDemoMode(false);
+    await logout();
+    setUser(null);
+  };
+
+  const activeUser = isDemoMode
+    ? {
+        uid: "demo-citizen-admin",
+        displayName: "Arvinth (Demo)",
+        email: "test@citizendesk.dev",
+        isAnonymous: false,
+      }
+    : user;
+
+  const isAdmin = Boolean(
+    isDemoMode || (activeUser?.email && isAdminEmail(activeUser.email))
+  );
+
+  const mapsApiKey = getMapsApiKey();
+
+  const quotaBanner = quotaExceeded ? (
+    <div
+      role="alert"
+      className="sticky top-0 z-50 bg-amber-100 border-b border-amber-400 px-4 py-2.5 text-amber-950"
+    >
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div className="flex items-center gap-2 font-medium">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700" />
+          <span>
+            Google Maps Demo API key daily quota has been reached. Switch to
+            your own Google Cloud project key to restore uninterrupted Maps,
+            Places, and Routes calls.
+          </span>
+        </div>
+        <a
+          href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-semibold underline hover:no-underline whitespace-nowrap"
+        >
+          Quota &amp; Billing Guide
+          <ExternalLink className="w-3.5 h-3.5" />
+        </a>
+      </div>
+    </div>
+  ) : null;
+
+  if (!authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-4 border-[#007AFF]/20 border-t-[#007AFF] animate-spin" />
+      <div className="min-h-screen surface-stone-gallery flex items-center justify-center">
+        <div className="relative z-10 gallery-surface rounded-xl px-6 py-4 font-mono text-xs tracking-widest uppercase text-[#111315] dark:text-[#f4f2ec]">
+          Loading Citizen Desk...
+        </div>
       </div>
     );
   }
 
-  if (!activeUser) {
-    return (
-      <div className="min-h-screen">
-        <Login onDemoMode={() => setDemoMode(true)} onGuestMode={() => setGuestMode(true)} />
-      </div>
-    );
-  }
+  const appTree = (
+    <ErrorBoundary>
+      <BrowserRouter>
+        {quotaBanner}
+        {!activeUser ? (
+          <Login onDemoMode={enterDemoMode} />
+        ) : (
+          <CivicDataProvider isDemoMode={isDemoMode} userId={activeUser.uid}>
+            <div className="min-h-screen surface-stone-gallery relative flex flex-col">
+              <Navigation
+                user={activeUser}
+                isAdmin={isAdmin}
+                isDemoMode={isDemoMode}
+                onLogout={handleLogout}
+              />
+              <main className="relative z-10 flex-1 pb-20 md:pb-8">
+                <AnimatedAppRoutes
+                  activeUser={activeUser}
+                  isAdmin={isAdmin}
+                  isDemoMode={isDemoMode}
+                  mapsApiKey={mapsApiKey}
+                  handleLogout={handleLogout}
+                />
+              </main>
+              <CivicChatbotDrawer />
+            </div>
+          </CivicDataProvider>
+        )}
+      </BrowserRouter>
+    </ErrorBoundary>
+  );
 
-  return (
-    <BrowserRouter>
-      <NotificationListener user={activeUser} />
-      <div className="min-h-screen flex flex-col font-sans transition-colors">
-        <Navigation user={activeUser} isAdmin={isAdmin} />
-        <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-24 md:pt-28 pb-24 md:pb-8 flex flex-col">
-          <AnimatedRoutes user={activeUser} isAdmin={isAdmin} />
-        </main>
-      </div>
-    </BrowserRouter>
+  return mapsApiKey ? (
+    <APIProvider apiKey={mapsApiKey}>{appTree}</APIProvider>
+  ) : (
+    appTree
   );
 }

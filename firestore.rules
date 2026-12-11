@@ -3,47 +3,219 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ── Reports ────────────────────────────────────────────────
-    // Anyone can read reports (transparency requirement).
-    // Only authenticated users can create.
-    // Only the original reporter can update (or any authenticated user for
-    // corroboration increments), and only non-sensitive fields.
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.email == 'arvinth273@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidCategory(category) {
+      return category in ['pothole', 'garbage', 'streetlight', 'water_leak', 'road_damage', 'other'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['open', 'verified', 'in_progress', 'resolved'];
+    }
+
+    function isValidMediaType(mt) {
+      return mt in ['image', 'video', 'none'];
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'description', 'category', 'severity', 'status',
+          'lat', 'lng', 'reporterId', 'reporterName',
+          'priorityScore', 'corroborationCount'
+        ])
+        && data.keys().hasOnly([
+          'id', 'description', 'category', 'severity', 'status',
+          'lat', 'lng', 'address', 'photoUrl', 'mediaType',
+          'resolutionPhotoUrl', 'resolutionMediaType',
+          'reporterId', 'reporterName', 'priorityScore',
+          'escalationSummary', 'corroborationCount',
+          'municipalityInfo', 'createdAt', 'updatedAt', 'resolvedAt'
+        ])
+        && data.description is string && data.description.size() >= 3 && data.description.size() <= 2000
+        && isValidCategory(data.category)
+        && data.severity is number && data.severity >= 1 && data.severity <= 5
+        && isValidStatus(data.status)
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 120
+        && data.priorityScore is number && data.priorityScore >= 0 && data.priorityScore <= 200
+        && data.corroborationCount is number && data.corroborationCount >= 0 && data.corroborationCount <= 100000
+        && (!('address' in data) || (data.address is string && data.address.size() <= 300))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000))
+        && (!('mediaType' in data) || isValidMediaType(data.mediaType))
+        && (!('resolutionPhotoUrl' in data) || (data.resolutionPhotoUrl is string && data.resolutionPhotoUrl.size() <= 1000))
+        && (!('resolutionMediaType' in data) || isValidMediaType(data.resolutionMediaType))
+        && (!('escalationSummary' in data) || (data.escalationSummary is string && data.escalationSummary.size() <= 1500))
+        && (!('municipalityInfo' in data) || data.municipalityInfo == null || data.municipalityInfo is map);
+    }
+
+    function canCorroborateReport() {
+      return isAuthenticated()
+        && resource.data.status != 'resolved'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['corroborationCount', 'priorityScore', 'updatedAt'])
+        && request.resource.data.corroborationCount is number
+        && request.resource.data.corroborationCount == resource.data.corroborationCount + 1
+        && request.resource.data.priorityScore is number
+        && request.resource.data.priorityScore >= resource.data.priorityScore
+        && request.resource.data.priorityScore <= 200;
+    }
+
+    function canOwnerUpdateReport() {
+      return isAuthenticated()
+        && resource.data.reporterId == request.auth.uid
+        && resource.data.status != 'resolved'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'resolutionPhotoUrl', 'resolutionMediaType', 'resolvedAt', 'updatedAt', 'description'
+        ])
+        && isValidStatus(request.resource.data.status)
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 3
+        && request.resource.data.description.size() <= 2000
+        && (!('resolutionPhotoUrl' in request.resource.data) || (request.resource.data.resolutionPhotoUrl is string && request.resource.data.resolutionPhotoUrl.size() <= 1000))
+        && (!('resolutionMediaType' in request.resource.data) || isValidMediaType(request.resource.data.resolutionMediaType));
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['text', 'authorId', 'authorName'])
+        && data.keys().hasOnly(['text', 'authorId', 'authorName', 'createdAt'])
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && data.authorId is string && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['type', 'message', 'actorId', 'actorName'])
+        && data.keys().hasOnly(['type', 'message', 'actorId', 'actorName', 'createdAt'])
+        && data.type in ['created', 'corroborated', 'status_changed', 'comment', 'resolved']
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && data.actorId is string && data.actorId == request.auth.uid
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120;
+    }
+
+    function isValidDispatchPlan(data) {
+      return data.keys().hasAll(['planTitle', 'status', 'crews', 'createdBy'])
+        && data.keys().hasOnly(['planTitle', 'status', 'crews', 'createdBy', 'createdAt'])
+        && data.planTitle is string && data.planTitle.size() >= 3 && data.planTitle.size() <= 200
+        && data.status in ['active', 'completed', 'archived']
+        && data.crews is list && data.crews.size() >= 1 && data.crews.size() <= 20
+        && data.createdBy is string && data.createdBy == request.auth.uid;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['displayName', 'role'])
+        && data.keys().hasOnly(['displayName', 'email', 'role', 'language', 'fcmToken', 'updatedAt'])
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['citizen', 'admin']
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('language' in data) || (data.language is string && data.language.size() <= 16))
+        && (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Public civic ledger: transparent reads; validated authenticated writes
     match /reports/{reportId} {
       allow read: if true;
 
-      allow create: if request.auth != null
-        && request.resource.data.reporterId == request.auth.uid
-        && request.resource.data.keys().hasAll(['description', 'category', 'lat', 'lng', 'status', 'reporterId'])
-        && request.resource.data.status == 'open';
+      allow create: if isAuthenticated()
+        && isValidId(reportId)
+        && isValidReport(request.resource.data)
+        && (
+          (request.resource.data.reporterId == request.auth.uid && request.resource.data.status == 'open')
+          || isAdmin()
+        );
 
-      // Allow any signed-in user to update (for corroboration counter bumps
-      // and status changes by civic workers).
-      allow update: if request.auth != null;
+      allow update: if isAuthenticated()
+        && isValidReport(request.resource.data)
+        && (
+          canCorroborateReport()
+          || canOwnerUpdateReport()
+          || isAdmin()
+        );
 
-      // Only the original reporter can delete their own report.
-      allow delete: if request.auth != null
-        && resource.data.reporterId == request.auth.uid;
+      allow delete: if isAuthenticated()
+        && (resource.data.reporterId == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isAuthenticated()
+          && isValidId(commentId)
+          && isValidComment(request.resource.data);
+        allow update: if false;
+        allow delete: if isAuthenticated()
+          && (resource.data.authorId == request.auth.uid || isAdmin());
+      }
+
+      match /activities/{activityId} {
+        allow read: if true;
+        allow create: if isAuthenticated()
+          && isValidId(activityId)
+          && isValidActivity(request.resource.data);
+        allow update, delete: if false;
+      }
     }
 
-    // ── Dispatch Plans ─────────────────────────────────────────
-    // Only readable by authenticated users (internal operational data).
-    // Written only by the server-side agent (via Admin SDK, which bypasses rules).
+    // Repair crew dispatch plans: publicly viewable for map route visualization; admin managed
     match /dispatch_plans/{planId} {
-      allow read: if request.auth != null;
-      allow write: if false; // Server only
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && isValidId(planId)
+        && isValidDispatchPlan(request.resource.data);
+      allow delete: if isAdmin();
     }
 
-    // ── User Profiles (future use) ──────────────────────────────
+    // Private user profiles (no self-privilege escalation)
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(request.resource.data)
+        && (request.resource.data.role == 'citizen' || isAdmin());
+      allow update: if isOwner(userId)
+        && isValidUserProfile(request.resource.data)
+        && request.resource.data.role == resource.data.role;
+      allow delete: if isAdmin();
     }
 
-    // ── Notifications ───────────────────────────────────────────
-    match /notifications/{notifId} {
-      allow read: if request.auth != null
-        && resource.data.userId == request.auth.uid;
-      allow write: if false; // Server only
+    // Admin registry (read own or admin; managed out-of-band)
+    match /admins/{adminId} {
+      allow read: if isOwner(adminId) || isAdmin();
+      allow write: if false;
+    }
+
+    // Read-only connection probe used by the client SDK health check
+    match /test/connection {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

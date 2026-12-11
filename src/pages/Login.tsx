@@ -1,116 +1,210 @@
-import { useState } from "react";
-import { loginWithGoogle, loginAnonymously } from "../lib/firebase";
-import { LogIn, User, Sparkles } from "lucide-react";
-import { motion } from "motion/react";
+import React, { useState } from "react";
+import { UserCheck, Compass, Sun, Moon } from "lucide-react";
+import {
+  loginWithGoogle,
+  loginAnonymously,
+  isFirebaseConfigured,
+} from "../lib/firebase";
+import { CIVIC_IMAGES } from "../data/showcaseData";
+import { useTheme } from "../hooks/useTheme";
 
 interface LoginProps {
   onDemoMode: () => void;
-  onGuestMode: () => void;
 }
 
-export default function Login({ onDemoMode, onGuestMode }: LoginProps) {
-  const [loading, setLoading] = useState(false);
+export function Login({ onDemoMode }: LoginProps) {
+  const [busy, setBusy] = useState<"google" | "guest" | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { theme, toggleTheme } = useTheme();
 
-  const handleGoogleLogin = async () => {
-    setLoading(true);
-    await loginWithGoogle();
-    setLoading(false);
+  const isDark =
+    theme === "dark" ||
+    (theme === "system" &&
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+  const handleGoogle = async () => {
+    setBusy("google");
+    setErrorMsg(null);
+    try {
+      await loginWithGoogle();
+    } catch (err: any) {
+      setErrorMsg(
+        err?.message?.includes("popup-closed")
+          ? "Sign-in window was closed. Try again or enter the interactive workspace."
+          : "Google Sign-In could not complete. Try Guest Access or Interactive Demo below."
+      );
+    } finally {
+      setBusy(null);
+    }
   };
 
-  const handleGuestLogin = async () => {
-    setLoading(true);
+  const handleGuest = async () => {
+    setBusy("guest");
+    setErrorMsg(null);
     try {
       await loginAnonymously();
-    } catch (e) {
-      console.warn("Firebase Anonymous Auth not enabled, falling back to local guest mode.");
-      onGuestMode();
+    } catch {
+      onDemoMode();
+    } finally {
+      setBusy(null);
     }
-    setLoading(false);
   };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8"
-    >
-      <div className="max-w-md w-full space-y-8 bg-white dark:bg-slate-900 p-8 sm:p-10 rounded-[32px] shadow-xl border border-slate-200 dark:border-slate-800">
-        <div className="text-center">
-          <div className="w-16 h-16 bg-[#E5F0FF] dark:bg-[#007AFF]/20 text-[#007AFF] dark:text-[#66B2FF] rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <LogIn className="w-8 h-8" />
+    <div className="min-h-screen surface-stone-gallery grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Half: Framed Street Photograph + Ink Signage Plate */}
+      <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-10 lg:p-12 border-b-2 lg:border-b-0 lg:border-r-2 border-[var(--color-ink)] bg-[var(--color-paper-2)]">
+        <div className="flex items-center justify-between text-xs font-extrabold text-[var(--color-ink)]">
+          <span>Citizen Desk</span>
+          <span className="tabular-nums text-[var(--color-muted)] font-medium">
+            12.9716 N, 77.5946 E
+          </span>
+        </div>
+
+        <figure className="my-8 border-2 border-[var(--color-ink)] bg-[var(--color-paper-3)]">
+          <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--color-ink)]">
+            <img
+              src={CIVIC_IMAGES.heroDusk}
+              alt="Bengaluru arterial avenue at dusk under streetlights"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover wf-photo"
+            />
           </div>
-          <h2 
-            className="text-3xl font-bold text-slate-900 dark:text-white mb-2"
-            style={{ fontFamily: 'Syne, sans-serif' }}
-          >
-            Welcome to Citizen Desk
-          </h2>
-          <p className="text-slate-600 dark:text-slate-400 text-sm">
-            Sign in to report issues or access the admin tools.
+          <figcaption className="px-4 py-3 border-t-2 border-[var(--color-ink)] text-xs text-[var(--color-muted)]">
+            Bengaluru Metro street monitoring corridor
+          </figcaption>
+        </figure>
+
+        <div className="signage-plate p-6 space-y-3">
+          <h1 className="text-2xl sm:text-4xl font-extrabold leading-tight">
+            Every neighborhood hazard, verified and tracked to completion.
+          </h1>
+          <p className="text-xs sm:text-sm opacity-80 leading-relaxed max-w-xl">
+            Log street photos, video, or voice notes with GPS coordinates and route complaints directly to municipal ward offices.
           </p>
         </div>
+      </div>
 
-        <div className="mt-8 space-y-4">
+      {/* Right Half: Sign-In Controls */}
+      <div className="lg:col-span-5 flex flex-col justify-between p-6 sm:p-10 lg:p-12 bg-[var(--color-paper)]">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-[var(--color-muted)]">
+            Workspace access
+          </span>
           <button
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-3 py-3.5 px-4 border border-slate-300 dark:border-slate-700 rounded-xl shadow-sm bg-white dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="w-10 h-10 border-2 border-[var(--color-ink)] flex items-center justify-center text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] transition-colors duration-100 cursor-pointer"
           >
-            <svg className="w-5 h-5" viewBox="0 0 24 24">
-              <path
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                fill="#4285F4"
-              />
-              <path
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                fill="#34A853"
-              />
-              <path
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                fill="#FBBC05"
-              />
-              <path
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                fill="#EA4335"
-              />
-            </svg>
-            Continue with Google
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
+        </div>
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-white dark:bg-slate-900 text-slate-500">or</span>
-            </div>
+        <div className="my-10 lg:my-auto max-w-md w-full mx-auto space-y-6">
+          <div className="space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-ink)]">
+              Enter Citizen Desk
+            </h2>
+            <p className="text-sm text-[var(--color-ink-2)] leading-relaxed">
+              Sign in with Google to sync reports across devices, or open the interactive Bengaluru workspace.
+            </p>
           </div>
 
-          <button
-            onClick={handleGuestLogin}
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-3 py-3.5 px-4 border border-transparent rounded-xl shadow-sm text-sm font-semibold text-white bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 transition-colors disabled:opacity-50"
-          >
-            <User className="w-5 h-5" />
-            Continue as Guest
-          </button>
+          {errorMsg && (
+            <div className="p-3.5 border-2 border-[var(--color-danger)] bg-[var(--color-danger-soft)] text-xs text-[var(--color-danger)]">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            {isFirebaseConfigured && (
+              <button
+                type="button"
+                onClick={handleGoogle}
+                disabled={busy !== null}
+                className="wf-btn w-full justify-between bg-[var(--color-paper-3)]"
+              >
+                <span className="inline-flex items-center gap-3">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 48 48"
+                    className="w-4 h-4 shrink-0"
+                  >
+                    <path
+                      fill="#EA4335"
+                      d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+                    />
+                    <path
+                      fill="#4285F4"
+                      d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+                    />
+                  </svg>
+                  {busy === "google" ? "Signing in..." : "Sign in with Google"}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onDemoMode}
+              disabled={busy !== null}
+              className="wf-btn wf-btn-primary w-full justify-start"
+            >
+              <Compass className="w-4 h-4" />
+              Open interactive demo workspace
+            </button>
+
+            {isFirebaseConfigured && (
+              <button
+                type="button"
+                onClick={handleGuest}
+                disabled={busy !== null}
+                className="wf-btn w-full justify-start"
+              >
+                <UserCheck className="w-4 h-4" />
+                <span>
+                  {busy === "guest" ? "Connecting..." : "Continue as guest"}
+                </span>
+              </button>
+            )}
+          </div>
+
+          <div className="pt-5 border-t-2 border-[var(--color-ink)] grid grid-cols-3 gap-4 text-xs text-[var(--color-muted)]">
+            <div>
+              <div className="font-extrabold text-[var(--color-ink)]">
+                Google Maps
+              </div>
+              <div className="mt-0.5">Places and routes</div>
+            </div>
+            <div>
+              <div className="font-extrabold text-[var(--color-ink)]">
+                Gemini triage
+              </div>
+              <div className="mt-0.5">Photo and voice</div>
+            </div>
+            <div>
+              <div className="font-extrabold text-[var(--color-ink)]">
+                Firestore
+              </div>
+              <div className="mt-0.5">Live sync</div>
+            </div>
+          </div>
         </div>
-        
-        <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
-           <button
-             onClick={onDemoMode}
-             disabled={loading}
-             className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold text-[#007AFF] bg-[#E5F0FF] hover:bg-[#D1E4FF] dark:text-[#66B2FF] dark:bg-[#007AFF]/20 dark:hover:bg-[#007AFF]/30 transition-colors"
-           >
-             <Sparkles className="w-4 h-4" />
-             View Demo Mode (Judges)
-           </button>
-           <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
-             Demo Mode bypasses authentication and populates mock data to preview all features instantly.
-           </p>
-        </div>
+
+        <p className="text-xs text-[var(--color-muted)]">
+          Public infrastructure ledger
+        </p>
       </div>
-    </motion.div>
+    </div>
   );
 }

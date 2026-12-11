@@ -55,7 +55,25 @@ export function useTheme() {
 
   const changeTheme = (newTheme: Theme) => {
     setTheme(newTheme);
+    window.dispatchEvent(new CustomEvent('cd-theme-change', { detail: newTheme }));
   };
 
-  return { theme, setTheme: changeTheme };
+  useEffect(() => {
+    const sync = (e: Event) => {
+      const next = (e as CustomEvent<Theme>).detail;
+      if (next && next !== theme) setThemeState(next);
+    };
+    window.addEventListener('cd-theme-change', sync);
+    return () => window.removeEventListener('cd-theme-change', sync);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    const isCurrentlyDark =
+      theme === 'dark' ||
+      (theme === 'system' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches);
+    changeTheme(isCurrentlyDark ? 'light' : 'dark');
+  };
+
+  return { theme, setTheme: changeTheme, toggleTheme };
 }

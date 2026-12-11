@@ -1,102 +1,127 @@
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
 
-// the translations
-// (tip move them in a JSON file and import them,
-// or even better, manage them separated from your code: https://react.i18next.com/guides/multiple-translation-files)
 const resources = {
   en: {
     translation: {
-      "CivicLoop": "Citizen Desk",
-      "Hyperlocal civic reports": "Hyperlocal civic reports",
-      "Home": "Home",
-      "Report": "Report",
-      "Map": "Map",
-      "Stats": "Stats",
-      "Mine": "Mine",
-      "Settings": "Settings",
-      "Theme": "Theme",
-      "Language": "Language",
-      "Sign out": "Sign out",
-      "English": "English",
-      "Tamil": "Tamil",
-      "Hindi": "Hindi",
+      "Citizen Desk": "Citizen Desk",
+      Overview: "Overview",
+      "Live Map": "Live Map",
+      "File Report": "File Report",
+      "My Reports": "My Reports",
+      Analytics: "Analytics",
+      Dispatch: "Dispatch",
+      Settings: "Settings",
+      "Workspace Preferences": "Workspace Preferences",
+      "Settings & Account": "Settings & Account",
+      "Sign Out": "Sign Out",
+      Appearance: "Appearance",
+      "Switch between warm travertine daylight and obsidian dusk.":
+        "Switch between warm travertine daylight and obsidian dusk.",
+      Light: "Light",
+      Dark: "Dark",
+      System: "System",
       "Interface Language": "Interface Language",
-      "Select your preferred language for the application interface.": "Select your preferred language for the application interface.",
-      "Dark Mode": "Dark Mode",
-      "Toggle between light, dark, and system themes.": "Toggle between light, dark, and system themes.",
-      "Application Settings": "Application Settings",
-      "Manage your preferences and accessibility settings.": "Manage your preferences and accessibility settings."
-    }
-  },
-  ta: {
-    translation: {
-      "CivicLoop": "சிட்டிசன் டெஸ்க்",
-      "Hyperlocal civic reports": "உள்ளூர் சிவில் புகார்கள்",
-      "Home": "முகப்பு",
-      "Report": "புகார் அளி",
-      "Map": "வரைபடம்",
-      "Stats": "புள்ளிவிவரம்",
-      "Mine": "என்னுடையவை",
-      "Settings": "அமைப்புகள்",
-      "Theme": "வண்ணக்கலவை",
-      "Language": "மொழி",
-      "Sign out": "வெளியேறு",
-      "English": "ஆங்கிலம்",
-      "Tamil": "தமிழ்",
-      "Hindi": "இந்தி",
-      "Interface Language": "பயன்பாட்டு மொழி",
-      "Select your preferred language for the application interface.": "பயன்பாட்டிற்கான உங்களுக்கு விருப்பமான மொழியைத் தேர்ந்தெடுக்கவும்.",
-      "Dark Mode": "இருண்ட முறை",
-      "Toggle between light, dark, and system themes.": "வெளிச்சம், இருண்ட மற்றும் கணினி கருப்பொருள்களுக்கு இடையே மாற்றவும்.",
-      "Application Settings": "பயன்பாட்டு அமைப்புகள்",
-      "Manage your preferences and accessibility settings.": "உங்கள் விருப்பங்கள் மற்றும் அணுகல்தன்மை அமைப்புகளை நிர்வகிக்கவும்."
-    }
+      "Choose your preferred display locale.":
+        "Choose your preferred display locale.",
+    },
   },
   hi: {
     translation: {
-      "CivicLoop": "सिटिज़न डेस्क",
-      "Hyperlocal civic reports": "स्थानीय नागरिक रिपोर्ट",
-      "Home": "होम",
-      "Report": "रिपोर्ट",
-      "Map": "नक्शा",
-      "Stats": "आंकड़े",
-      "Mine": "मेरे",
-      "Settings": "सेटिंग्स",
-      "Theme": "थीम",
-      "Language": "भाषा",
-      "Sign out": "लॉग आउट",
-      "English": "अंग्रेज़ी",
-      "Tamil": "तमिल",
-      "Hindi": "हिंदी",
+      "Citizen Desk": "सिटिज़न डेस्क",
+      Overview: "अवलोकन",
+      "Live Map": "लाइव मैप",
+      "File Report": "रिपोर्ट दर्ज करें",
+      "My Reports": "मेरी रिपोर्ट",
+      Analytics: "विश्लेषण",
+      Dispatch: "डिस्पैच",
+      Settings: "सेटिंग्स",
+      "Workspace Preferences": "वर्कस्पेस प्राथमिकताएँ",
+      "Settings & Account": "सेटिंग्स और खाता",
+      "Sign Out": "लॉग आउट",
+      Appearance: "दिखावट",
+      "Switch between warm travertine daylight and obsidian dusk.":
+        "लाइट, डार्क और सिस्टम थीम के बीच स्विच करें।",
+      Light: "लाइट",
+      Dark: "डार्क",
+      System: "सिस्टम",
       "Interface Language": "इंटरफ़ेस भाषा",
-      "Select your preferred language for the application interface.": "एप्लिकेशन इंटरफ़ेस के लिए अपनी पसंदीदा भाषा चुनें।",
-      "Dark Mode": "डार्क मोड",
-      "Toggle between light, dark, and system themes.": "लाइट, डार्क और सिस्टम थीम के बीच टॉगल करें।",
-      "Application Settings": "एप्लिकेशन सेटिंग्स",
-      "Manage your preferences and accessibility settings.": "अपनी प्राथमिकताओं और एक्सेसिबिलिटी सेटिंग्स को प्रबंधित करें।"
-    }
-  }
+      "Choose your preferred display locale.":
+        "अपनी पसंदीदा प्रदर्शन भाषा चुनें।",
+    },
+  },
+  kn: {
+    translation: {
+      "Citizen Desk": "ಸಿಟಿಜನ್ ಡೆಸ್ಕ್",
+      Overview: "ಅವಲೋಕನ",
+      "Live Map": "ಲೈವ್ ನಕ್ಷೆ",
+      "File Report": "ದೂರು ಸಲ್ಲಿಸಿ",
+      "My Reports": "ನನ್ನ ದೂರುಗಳು",
+      Analytics: "ವಿಶ್ಲೇಷಣೆ",
+      Dispatch: "ರವಾನೆ",
+      Settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+      "Workspace Preferences": "ಕಾರ್ಯಸ್ಥಳದ ಆದ್ಯತೆಗಳು",
+      "Settings & Account": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಮತ್ತು ಖಾತೆ",
+      "Sign Out": "ಸೈನ್ ಔಟ್",
+      Appearance: "ಗೋಚರತೆ",
+      "Switch between warm travertine daylight and obsidian dusk.":
+        "ಲೈಟ್, ಡಾರ್ಕ್ ಮತ್ತು ಸಿಸ್ಟಮ್ ಥೀಮ್ ನಡುವೆ ಬದಲಾಯಿಸಿ.",
+      Light: "ಲೈಟ್",
+      Dark: "ಡಾರ್ಕ್",
+      System: "ಸಿಸ್ಟಮ್",
+      "Interface Language": "ಇಂಟರ್ಫೇಸ್ ಭಾಷೆ",
+      "Choose your preferred display locale.":
+        "ನಿಮ್ಮ ಆದ್ಯತೆಯ ಪ್ರದರ್ಶನ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+    },
+  },
+  ta: {
+    translation: {
+      "Citizen Desk": "சிட்டிசன் டெஸ்க்",
+      Overview: "கண்ணோட்டம்",
+      "Live Map": "நேரடி வரைபடம்",
+      "File Report": "புகார் அளி",
+      "My Reports": "என் புகார்கள்",
+      Analytics: "பகுப்பாய்வு",
+      Dispatch: "அனுப்புதல்",
+      Settings: "அமைப்புகள்",
+      "Workspace Preferences": "பணியிட விருப்பங்கள்",
+      "Settings & Account": "அமைப்புகள் மற்றும் கணக்கு",
+      "Sign Out": "வெளியேறு",
+      Appearance: "தோற்றம்",
+      "Switch between warm travertine daylight and obsidian dusk.":
+        "ஒளி, இருண்ட மற்றும் கணினி தீம்களுக்கு இடையே மாற்றவும்.",
+      Light: "ஒளி",
+      Dark: "இருள்",
+      System: "கணினி",
+      "Interface Language": "பயன்பாட்டு மொழி",
+      "Choose your preferred display locale.":
+        "உங்களுக்கு விருப்பமான மொழியைத் தேர்ந்தெடுக்கவும்.",
+    },
+  },
 };
 
-let initialLang = 'en';
+let initialLang = "en";
 try {
-  initialLang = localStorage.getItem('i18nextLng') || 'en';
-} catch (e) {
-  console.warn('localStorage not accessible', e);
+  initialLang = localStorage.getItem("i18nextLng") || "en";
+} catch {
+  // ignore storage errors
 }
 
-i18n
-  .use(initReactI18next)
-  .init({
-    resources,
-    lng: initialLang, // language to use, more information here: https://www.i18next.com/overview/configuration-options#languages-namespaces-resources
-    // you can use the i18n.changeLanguage function to change the language manually: https://www.i18next.com/overview/api#changelanguage
-    // if you're using a language detector, do not define the lng option
+i18n.use(initReactI18next).init({
+  resources,
+  lng: initialLang,
+  fallbackLng: "en",
+  interpolation: {
+    escapeValue: false,
+  },
+});
 
-    interpolation: {
-      escapeValue: false // react already safes from xss
-    }
-  });
+i18n.on("languageChanged", (lng) => {
+  try {
+    localStorage.setItem("i18nextLng", lng);
+  } catch {
+    // ignore storage errors
+  }
+});
 
 export default i18n;

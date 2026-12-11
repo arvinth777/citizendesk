@@ -1,104 +1,319 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+/* Hallmark · redesign · full · wayfind: platform / night · genre: modern-minimal */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · cut warm cream stone texture, frosted cards, terracotta italic spans, tracked-caps eyebrows, and middle-dot metadata in favor of civic wayfinding signage */
+/* Hallmark · waive 64 · Chivo Mono across display, labels, and body · Wayfind sets the whole civic dispatch board in Chivo Mono */
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
-@custom-variant dark (&:is(.dark *));
+:root {
+  --color-paper: oklch(95.5% 0.006 250);
+  --color-paper-2: oklch(91% 0.009 250);
+  --color-paper-3: oklch(99.5% 0.005 250);
+  --color-ink: oklch(16% 0.014 262);
+  --color-ink-2: oklch(29% 0.014 262);
+  --color-muted: oklch(47% 0.016 260);
+  --color-rule: oklch(80% 0.011 250);
+  --color-ink-rule: oklch(34% 0.014 262);
+  --color-accent: oklch(51% 0.22 264);
+  --color-accent-hover: oklch(43% 0.22 264);
+  --color-accent-2: oklch(81% 0.16 82);
+  --color-accent-ink: oklch(99.5% 0.003 250);
+  --color-focus: oklch(51% 0.22 264);
+
+  /* Semantic civic ticket status tokens */
+  --color-status-open: oklch(53% 0.2 28);
+  --color-status-open-soft: oklch(95% 0.03 28);
+  --color-status-verified: oklch(54% 0.15 74);
+  --color-status-verified-soft: oklch(96% 0.04 82);
+  --color-status-progress: oklch(51% 0.22 264);
+  --color-status-progress-soft: oklch(94% 0.035 264);
+  --color-status-resolved: oklch(46% 0.13 156);
+  --color-status-resolved-soft: oklch(94% 0.03 156);
+  --color-danger: oklch(53% 0.2 28);
+  --color-danger-soft: oklch(95% 0.03 28);
+
+  --font-display: "Chivo Mono", ui-monospace, monospace;
+  --font-body: var(--font-display);
+  --font-outlier: var(--font-body);
+
+  --radius-card: 0px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --rule-bar: 2px;
+  --shadow-float: 0 24px 40px -24px oklch(8% 0.01 260 / 0.55);
+  --tracking-display: -0.03em;
+  --display-weight: 800;
+  --dur-micro: 90ms;
+}
+
+.dark {
+  --color-paper: oklch(15% 0.012 262);
+  --color-paper-2: oklch(20% 0.014 262);
+  --color-paper-3: oklch(12% 0.011 262);
+  --color-ink: oklch(96% 0.005 250);
+  --color-ink-2: oklch(84% 0.008 250);
+  --color-muted: oklch(68% 0.012 252);
+  --color-rule: oklch(31% 0.014 262);
+  --color-ink-rule: oklch(42% 0.014 262);
+  --color-accent: oklch(62% 0.2 264);
+  --color-accent-hover: oklch(68% 0.19 264);
+  --color-accent-2: oklch(83% 0.16 82);
+  --color-accent-ink: oklch(14% 0.012 262);
+  --color-focus: oklch(68% 0.19 264);
+
+  --color-status-open: oklch(72% 0.18 28);
+  --color-status-open-soft: oklch(24% 0.05 28);
+  --color-status-verified: oklch(81% 0.15 80);
+  --color-status-verified-soft: oklch(25% 0.04 78);
+  --color-status-progress: oklch(72% 0.16 264);
+  --color-status-progress-soft: oklch(24% 0.05 264);
+  --color-status-resolved: oklch(72% 0.14 156);
+  --color-status-resolved-soft: oklch(23% 0.04 156);
+  --color-danger: oklch(72% 0.18 28);
+  --color-danger-soft: oklch(24% 0.05 28);
+}
 
 @theme {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", ui-sans-serif, system-ui, sans-serif;
-
-  /* Apple blue accent */
-  --color-primary: #007AFF;
-  --color-primary-foreground: #ffffff;
-
-  --color-civic-amber: #d97706;
-  --color-civic-amber-light: #fef3c7;
+  --font-serif: "Chivo Mono", ui-monospace, monospace;
+  --font-sans: "Chivo Mono", ui-monospace, monospace;
+  --font-mono: "Chivo Mono", ui-monospace, monospace;
 }
 
-body {
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  @apply bg-[#F2F2F7] text-[#1C1C1E] dark:bg-[#000000] dark:text-[#F2F2F7] transition-colors;
+@layer base {
+  html {
+    font-family: var(--font-body);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    min-height: 100vh;
+    overflow-x: clip;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--tracking-display);
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    transition: none;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-2);
+    color: var(--color-ink);
+  }
 }
 
-/* Apple-style filled button */
-.btn-apple-primary {
+/* ============================================================================
+   WAYFIND CIVIC SIGNAGE SURFACES (Square 2px Ink Borders, Zero Slop)
+   ============================================================================ */
+.surface-stone-gallery {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  position: relative;
+}
+
+.gallery-surface {
+  background-color: var(--color-paper-3);
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+
+.signage-well {
+  background-color: var(--color-paper-2);
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: var(--radius-card);
+}
+
+.signage-plate {
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: var(--radius-card);
+}
+
+.dark .signage-plate {
+  background-color: var(--color-paper-2);
+  color: var(--color-ink);
+  border-color: var(--color-ink);
+}
+
+.signage-plate-figure {
+  font-weight: 800;
+  color: var(--color-accent-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.signage-float {
+  background-color: var(--color-paper-3);
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+}
+
+.editorial-rule {
+  border-color: var(--color-rule);
+}
+
+.rule-bar-border {
+  border-color: var(--color-ink);
+}
+
+.wf-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  width: 100%;
-  padding: 0.9rem 1.5rem;
-  background: #007AFF;
-  color: #fff;
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  border-radius: 14px;
-  border: none;
+  padding: 0.75rem 1.25rem;
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.875rem;
+  line-height: 1;
+  color: var(--color-ink);
+  background-color: transparent;
   cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.1s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color var(--dur-micro) steps(1),
+    color var(--dur-micro) steps(1),
+    border-color var(--dur-micro) steps(1);
 }
-.btn-apple-primary:hover:not(:disabled) {
-  opacity: 0.88;
+
+.wf-btn:hover:not(:disabled) {
+  background-color: var(--color-ink);
+  color: var(--color-paper);
 }
-.btn-apple-primary:active:not(:disabled) {
-  transform: scale(0.98);
-  opacity: 0.8;
-}
-.btn-apple-primary:disabled {
+
+.wf-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-/* Apple-style grouped form row */
-.apple-input {
+.wf-btn-primary {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.wf-btn-primary:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+}
+
+.wf-btn-ink {
+  background-color: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.wf-btn-ink:hover:not(:disabled) {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.wf-btn-sm {
+  padding: 0.5rem 0.875rem;
+  font-size: 0.75rem;
+}
+
+.wf-input {
   width: 100%;
-  padding: 0.85rem 1rem;
-  background: #fff;
-  border: none;
-  font-size: 1rem;
-  font-family: var(--font-sans);
-  color: #1C1C1E;
-  outline: none;
-  -webkit-appearance: none;
-}
-.apple-input::placeholder {
-  color: #8E8E93;
+  padding: 0.625rem 0.875rem;
+  background-color: var(--color-paper-3);
+  color: var(--color-ink);
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
-/* Apple card */
-.apple-card {
-  background: #fff;
-  border-radius: 16px;
-  overflow: hidden;
-}
-.dark .apple-card {
-  background: #1C1C1E;
+.wf-input::placeholder {
+  color: var(--color-muted);
 }
 
-/* Navbar glassmorphism */
-.nav-glass {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 0.5px solid rgba(0,0,0,0.12);
-}
-.dark .nav-glass {
-  background: rgba(28,28,30,0.72);
-  border-bottom: 0.5px solid rgba(255,255,255,0.08);
+.wf-photo {
+  filter: saturate(0.88) contrast(1.08);
 }
 
-@layer utilities {
-  .pb-safe {
-    padding-bottom: env(safe-area-inset-bottom);
+/* Smooth GPU-composited pulsing animations for live civic ticket status */
+@keyframes statusPulseRing {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.72;
   }
-  .pt-safe {
-    padding-top: env(safe-area-inset-top);
+  70% {
+    transform: scale(2.35);
+    opacity: 0;
   }
-  .tracking-apple {
-    letter-spacing: -0.02em;
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes statusBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.88);
+    opacity: 0.78;
+  }
+}
+
+.animate-status-ring {
+  animation: statusPulseRing 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-status-ring-fast {
+  animation: statusPulseRing 1.65s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-status-breathe {
+  animation: statusBreathe 2.6s ease-in-out infinite;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-status-ring,
+  .animate-status-ring-fast,
+  .animate-status-breathe {
+    animation: none !important;
   }
 }
