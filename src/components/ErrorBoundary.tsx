@@ -49,14 +49,14 @@ export class ErrorBoundary extends BaseComponent {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen surface-stone-gallery flex items-center justify-center p-6">
-          <div className="relative z-10 gallery-surface max-w-lg w-full rounded-2xl p-8 text-center">
-            <div className="w-12 h-12 rounded-full bg-[#d94126]/12 text-[#d94126] flex items-center justify-center mx-auto mb-4">
+          <div className="relative z-10 signage-float max-w-lg w-full p-8 text-center">
+            <div className="w-12 h-12 border-2 border-[var(--color-danger)] bg-[color-mix(in_oklch,var(--color-danger)_12%,transparent)] text-[var(--color-danger)] flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h1 className="font-serif text-2xl font-medium text-[#111315] dark:text-[#f4f2ec] mb-2">
-              Workspace Action Interrupted
+            <h1 className="text-2xl font-bold text-[var(--color-ink)] mb-2">
+              Workspace action interrupted
             </h1>
-            <p className="text-sm text-stone-600 dark:text-stone-300 mb-6 leading-relaxed">
+            <p className="text-sm text-[var(--color-muted)] mb-6 leading-relaxed">
               {this.state.message}
             </p>
             <button
@@ -65,7 +65,7 @@ export class ErrorBoundary extends BaseComponent {
                 this.setState({ hasError: false, message: "" });
                 window.location.href = "/";
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111315] text-white dark:bg-[#f4f2ec] dark:text-[#111315] hover:bg-[#d94126] hover:text-white transition-colors text-sm font-medium cursor-pointer"
+              className="wf-btn wf-btn-ink inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               Return to Citizen Desk

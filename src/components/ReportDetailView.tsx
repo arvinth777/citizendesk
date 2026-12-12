@@ -213,35 +213,35 @@ export function ReportDetailView({
   };
 
   return (
-    <div className="gallery-surface rounded-2xl overflow-hidden flex flex-col h-full max-h-full">
-      <div className="px-5 py-4 border-b editorial-rule flex items-start justify-between gap-3">
+    <div className="gallery-surface overflow-hidden flex flex-col h-full max-h-full">
+      <div className="px-5 py-4 border-b-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1 font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400">
-            <span className="text-[#d94126] font-semibold">
+          <div className="flex flex-wrap items-center gap-2 mb-1 text-xs">
+            <span className="text-[var(--color-accent)] font-extrabold">
               {CATEGORY_LABELS[report.category] || report.category}
             </span>
-            <span>·</span>
-            <span className="tabular-nums">Priority {report.priorityScore}</span>
+            <span className="text-[var(--color-muted)] tabular-nums">
+              Priority {report.priorityScore}
+            </span>
           </div>
-          <h3 className="font-serif text-base font-medium text-[#111315] dark:text-[#f4f2ec] leading-snug">
-            {report.address || "Pinned Civic Location"}
-          </h3>
+          <h2 className="text-base font-extrabold text-[var(--color-ink)] leading-snug">
+            {report.address || "Pinned civic location"}
+          </h2>
         </div>
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close report dossier"
-          className="p-1.5 rounded-lg text-stone-500 hover:text-[#111315] dark:hover:text-white hover:bg-stone-900/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+          className="w-8 h-8 border-2 border-[var(--color-ink)] flex items-center justify-center text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] transition-colors cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       <div className="p-5 overflow-y-auto space-y-4 flex-1">
-        {/* Documentary Exhibit */}
         <div className="space-y-2">
-          <div className="aspect-[16/10] w-full rounded-xl overflow-hidden bg-stone-950 border border-black/10 dark:border-white/10">
+          <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--color-ink)] border-2 border-[var(--color-ink)]">
             {report.mediaType === "video" && report.photoUrl ? (
               <video
                 src={report.photoUrl}
@@ -253,52 +253,54 @@ export function ReportDetailView({
                 src={report.photoUrl || CIVIC_IMAGES.pothole}
                 alt={report.address}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover wf-photo"
               />
             )}
           </div>
-          <div className="flex items-center justify-between text-[11px] font-mono text-stone-500 dark:text-stone-400">
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--color-muted)]">
             <span className="inline-flex items-center gap-1 tabular-nums">
-              <MapPin className="w-3 h-3 text-[#d94126]" />
-              {report.lat.toFixed(5)}°, {report.lng.toFixed(5)}°
+              <MapPin className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0" />
+              {report.lat.toFixed(5)} N, {report.lng.toFixed(5)} E
             </span>
             <ReportStatusBadge status={report.status} size="xs" />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
+          <p className="text-sm text-[var(--color-ink)] leading-relaxed">
             {report.description}
           </p>
-          <p className="font-mono text-[11px] text-stone-500 dark:text-stone-400">
-            Severity {report.severity}/5 · Filed by {report.reporterName}
+          <p className="text-xs text-[var(--color-muted)]">
+            Severity {report.severity}/5, filed by {report.reporterName}
           </p>
         </div>
 
         {report.escalationSummary && (
-          <div className="p-3.5 rounded-xl bg-stone-900/[0.03] dark:bg-white/[0.04] border editorial-rule">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold mb-1 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#145e42] dark:text-emerald-400" />
-              Municipal Escalation Brief
+          <div className="signage-well p-3.5">
+            <div className="text-xs font-extrabold text-[var(--color-ink)] mb-1 flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--color-status-resolved)] shrink-0" />
+              Municipal escalation brief
             </div>
-            <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
+            <p className="text-xs text-[var(--color-ink-2)] leading-relaxed">
               {report.escalationSummary}
             </p>
           </div>
         )}
 
         {actionError && (
-          <p className="text-xs text-[#d94126]">{actionError}</p>
+          <p className="text-xs font-medium text-[var(--color-danger)]">
+            {actionError}
+          </p>
         )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={
               report.status === "resolved" || busyCorroborate || hasCorroborated
             }
             onClick={handleCorroborateClick}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#111315] hover:bg-[#d94126] dark:bg-[#f4f2ec] dark:text-[#111315] dark:hover:bg-[#d94126] dark:hover:text-white text-white text-xs font-mono font-medium disabled:opacity-45 transition-colors cursor-pointer"
+            className="wf-btn wf-btn-ink wf-btn-sm flex-1"
           >
             {busyCorroborate ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -308,18 +310,18 @@ export function ReportDetailView({
               <ThumbsUp className="w-3.5 h-3.5" />
             )}
             <span className="tabular-nums">
-              {hasCorroborated ? "Confirmed" : "Confirm Issue"} (
+              {hasCorroborated ? "Confirmed" : "Confirm"} (
               {report.corroborationCount || 0})
             </span>
           </button>
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border border-stone-900/15 dark:border-white/15 text-xs font-mono font-medium text-[#111315] dark:text-[#f4f2ec] hover:border-stone-900 dark:hover:border-white transition-colors cursor-pointer"
+            className="wf-btn wf-btn-sm"
           >
             {copiedLink ? (
               <>
-                <Check className="w-3.5 h-3.5 text-[#145e42] dark:text-emerald-400" />
+                <Check className="w-3.5 h-3.5 text-[var(--color-status-resolved)]" />
                 Copied
               </>
             ) : (
@@ -331,34 +333,33 @@ export function ReportDetailView({
           </button>
         </div>
 
-        {/* Full Ward Officer Directory & Real Gmail Dispatch */}
-        <div className="pt-3 border-t editorial-rule space-y-3">
+        <div className="pt-3 border-t border-[var(--color-rule)] space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
-              Ward Officials &amp; Escalation
+            <span className="text-xs font-extrabold text-[var(--color-ink)]">
+              Ward officials and escalation
             </span>
             <button
               type="button"
               onClick={handleScanWardOfficials}
               disabled={loadingWard}
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#145e42] dark:text-emerald-400 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-extrabold text-[var(--color-accent)] hover:underline cursor-pointer"
             >
               {loadingWard ? (
                 <>
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  Fetching Hierarchy...
+                  Fetching...
                 </>
               ) : (
                 <>
                   <Sparkles className="w-3 h-3" />
-                  {wardInfo ? "Refresh Full Ward Chain" : "Pull Ward Officials"}
+                  {wardInfo ? "Refresh" : "Pull officials"}
                 </>
               )}
             </button>
           </div>
 
           {wardError && (
-            <p className="text-xs text-[#d94126]">{wardError}</p>
+            <p className="text-xs text-[var(--color-danger)]">{wardError}</p>
           )}
 
           {wardInfo ? (
@@ -372,87 +373,88 @@ export function ReportDetailView({
               type="button"
               onClick={handleScanWardOfficials}
               disabled={loadingWard}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-stone-900/15 dark:border-white/15 hover:border-[#d94126] text-xs font-mono font-medium text-[#111315] dark:text-[#f4f2ec] transition-colors cursor-pointer"
+              className="wf-btn wf-btn-sm w-full"
             >
-              <Mail className="w-3.5 h-3.5 text-[#d94126]" />
-              Find Ward Councillor &amp; Engineers to Email
+              <Mail className="w-3.5 h-3.5" />
+              Find ward officials to email
             </button>
           )}
         </div>
 
-        {/* Inline Calibrated Decision Audit & Google Maps Grounding */}
-        <div className="pt-3 border-t editorial-rule space-y-2.5">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
-            AI Risk &amp; Proximity Checks
+        <div className="pt-3 border-t border-[var(--color-rule)] space-y-2.5">
+          <div className="text-xs font-extrabold text-[var(--color-ink)]">
+            Risk and proximity checks
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <button
               type="button"
               disabled={loadingDecision}
               onClick={handleRunDecisionAudit}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 hover:border-[#d94126] text-[11px] font-mono font-medium text-[#111315] dark:text-[#f4f2ec] transition-colors disabled:opacity-55 cursor-pointer"
+              className="wf-btn wf-btn-sm w-full"
             >
               {loadingDecision ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d94126]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Scale className="w-3.5 h-3.5 text-[#d94126]" />
+                <Scale className="w-3.5 h-3.5" />
               )}
-              Calibrated Decision Audit
+              Calibrated decision audit
             </button>
             <button
               type="button"
               disabled={loadingNearby}
               onClick={handleFindNearbyFacilities}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-stone-900/15 dark:border-white/15 hover:border-[#145e42] text-[11px] font-mono font-medium text-[#111315] dark:text-[#f4f2ec] transition-colors disabled:opacity-55 cursor-pointer"
+              className="wf-btn wf-btn-sm w-full"
             >
               {loadingNearby ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#145e42]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <MapPin className="w-3.5 h-3.5 text-[#145e42] dark:text-emerald-400" />
+                <MapPin className="w-3.5 h-3.5" />
               )}
-              Nearby Impacted Places
+              Nearby impacted places
             </button>
           </div>
 
-          {decisionErr && <p className="text-xs text-[#d94126]">{decisionErr}</p>}
+          {decisionErr && (
+            <p className="text-xs text-[var(--color-danger)]">{decisionErr}</p>
+          )}
           {decisionAudit && (
-            <div className="p-3 rounded-xl bg-stone-900/[0.03] dark:bg-white/[0.04] border editorial-rule space-y-2 text-xs">
-              <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-stone-500">
-                <span>gemini-decision-1 Audit</span>
+            <div className="signage-well p-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between text-[var(--color-muted)]">
+                <span className="font-extrabold text-[var(--color-ink)]">
+                  Decision audit
+                </span>
                 <span className="tabular-nums">
-                  {decisionAudit.totalOutputTokens ?? 0} output tokens
+                  {decisionAudit.totalOutputTokens ?? 0} tokens
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
+              <div className="grid grid-cols-2 gap-2 tabular-nums">
                 {decisionAudit.safetyHazard && (
-                  <div className="p-2 rounded-lg bg-white/70 dark:bg-stone-900/60 border border-stone-900/10 dark:border-white/10">
-                    <div className="text-[10px] text-stone-500">Safety Hazard</div>
-                    <div className="font-semibold text-[#d94126]">
+                  <div className="p-2 bg-[var(--color-paper-3)] border border-[var(--color-rule)]">
+                    <div className="text-[var(--color-muted)]">Safety hazard</div>
+                    <div className="font-extrabold text-[var(--color-danger)] mt-0.5">
                       {Math.round(decisionAudit.safetyHazard.probability * 100)}%
                     </div>
                   </div>
                 )}
                 {decisionAudit.urgentEscalation && (
-                  <div className="p-2 rounded-lg bg-white/70 dark:bg-stone-900/60 border border-stone-900/10 dark:border-white/10">
-                    <div className="text-[10px] text-stone-500">Urgent Dispatch</div>
-                    <div className="font-semibold text-[#145e42] dark:text-emerald-400">
+                  <div className="p-2 bg-[var(--color-paper-3)] border border-[var(--color-rule)]">
+                    <div className="text-[var(--color-muted)]">Urgent dispatch</div>
+                    <div className="font-extrabold text-[var(--color-status-resolved)] mt-0.5">
                       {Math.round(decisionAudit.urgentEscalation.probability * 100)}%
                     </div>
                   </div>
                 )}
               </div>
               {decisionAudit.routingDepartment && (
-                <div className="text-[11px] text-stone-700 dark:text-stone-300">
-                  <span className="font-mono text-[10px] uppercase text-stone-500 mr-1.5">
-                    Route:
-                  </span>
-                  <span className="font-semibold">
+                <div className="text-xs text-[var(--color-ink-2)]">
+                  <span className="text-[var(--color-muted)] mr-1.5">Route:</span>
+                  <span className="font-extrabold text-[var(--color-ink)]">
                     {decisionAudit.routingDepartment.choice.replace(/_/g, " ")}
                   </span>
                   {decisionAudit.severityRubric && (
-                    <span className="font-mono text-[10px] text-stone-500 ml-2">
-                      · Rubric {decisionAudit.severityRubric.score + 1}/
-                      {decisionAudit.severityRubric.maxIndex + 1}
+                    <span className="text-[var(--color-muted)] ml-2">
+                      (Rubric {decisionAudit.severityRubric.score + 1}/
+                      {decisionAudit.severityRubric.maxIndex + 1})
                     </span>
                   )}
                 </div>
@@ -460,11 +462,13 @@ export function ReportDetailView({
             </div>
           )}
 
-          {nearbyErr && <p className="text-xs text-[#d94126]">{nearbyErr}</p>}
+          {nearbyErr && (
+            <p className="text-xs text-[var(--color-danger)]">{nearbyErr}</p>
+          )}
           {nearbyFacilities && (
-            <div className="p-3 rounded-xl bg-stone-900/[0.03] dark:bg-white/[0.04] border editorial-rule space-y-2 text-xs">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-stone-500">
-                Google Maps Grounded Facilities ({nearbyFacilities.places.length})
+            <div className="signage-well p-3 space-y-2 text-xs">
+              <div className="font-extrabold text-[var(--color-ink)]">
+                Nearby grounded facilities ({nearbyFacilities.places.length})
               </div>
               {nearbyFacilities.places.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
@@ -474,15 +478,15 @@ export function ReportDetailView({
                       href={p.uri}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/80 dark:bg-stone-900/70 border border-stone-900/12 dark:border-white/12 text-[11px] text-[#111315] dark:text-[#f4f2ec] hover:border-[#145e42] transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--color-paper-3)] border border-[var(--color-ink)] text-xs text-[var(--color-ink)] hover:border-[var(--color-accent)] transition-colors"
                     >
-                      <span className="max-w-[170px] truncate">{p.title}</span>
-                      <ExternalLink className="w-3 h-3 text-[#145e42] dark:text-emerald-400 shrink-0" />
+                      <span className="max-w-[160px] truncate">{p.title}</span>
+                      <ExternalLink className="w-3 h-3 text-[var(--color-accent)] shrink-0" />
                     </a>
                   ))}
                 </div>
               ) : (
-                <p className="text-stone-600 dark:text-stone-400 line-clamp-3">
+                <p className="text-[var(--color-ink-2)] line-clamp-3">
                   {nearbyFacilities.markdown}
                 </p>
               )}
@@ -491,11 +495,11 @@ export function ReportDetailView({
         </div>
 
         {canModifyStatus && (
-          <div className="space-y-2 pt-3 border-t editorial-rule">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400">
-              Update Case Status
+          <div className="space-y-2 pt-3 border-t border-[var(--color-rule)]">
+            <span className="text-xs font-extrabold text-[var(--color-ink)] block">
+              Update case status
             </span>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {(
                 ["open", "verified", "in_progress", "resolved"] as CivicStatus[]
               ).map((st) => {
@@ -507,10 +511,10 @@ export function ReportDetailView({
                     type="button"
                     disabled={busyStatus !== null}
                     onClick={() => handleStatusClick(st)}
-                    className={`py-1.5 px-2 rounded-lg font-mono text-[10px] font-semibold border transition-[background-color,border-color,color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer disabled:opacity-55 inline-flex items-center justify-center gap-1 ${
+                    className={`py-2 px-2.5 text-xs font-extrabold border-2 transition-[background-color,border-color,color,transform] duration-200 active:translate-y-[1px] cursor-pointer disabled:opacity-55 inline-flex items-center justify-center gap-1.5 ${
                       isActive
                         ? spec.activeButton
-                        : "bg-transparent border-stone-900/12 dark:border-white/12 text-stone-600 dark:text-stone-300 hover:border-stone-900/40 dark:hover:border-white/40 hover:bg-stone-900/[0.03] dark:hover:bg-white/[0.04]"
+                        : "bg-[var(--color-paper-3)] border-[var(--color-ink)] text-[var(--color-ink)] hover:bg-[var(--color-paper-2)]"
                     }`}
                   >
                     {isActive && spec.isLivePulse && (
@@ -519,7 +523,7 @@ export function ReportDetailView({
                         aria-hidden="true"
                       />
                     )}
-                    <span className="truncate">{STATUS_LABELS[st]}</span>
+                    <span>{STATUS_LABELS[st]}</span>
                   </button>
                 );
               })}
@@ -528,16 +532,16 @@ export function ReportDetailView({
         )}
 
         {report.resolutionPhotoUrl && (
-          <div className="p-3 rounded-xl bg-[#145e42]/10 border border-[#145e42]/25 space-y-2">
-            <div className="font-mono text-[11px] font-semibold text-[#145e42] dark:text-emerald-400 flex items-center gap-1.5">
+          <div className="p-3 bg-[var(--color-status-resolved-soft)] border-2 border-[var(--color-status-resolved)] space-y-2">
+            <div className="text-xs font-extrabold text-[var(--color-status-resolved)] flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              After-Repair Verification Proof
+              After-repair verification proof
             </div>
             <img
               src={report.resolutionPhotoUrl}
               alt="Resolved civic repair proof"
               referrerPolicy="no-referrer"
-              className="w-full h-36 object-cover rounded-lg"
+              className="w-full h-36 object-cover border border-[var(--color-status-resolved)] wf-photo"
             />
           </div>
         )}

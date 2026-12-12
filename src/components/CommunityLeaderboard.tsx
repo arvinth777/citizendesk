@@ -45,20 +45,20 @@ export function CommunityLeaderboard({ reports }: CommunityLeaderboardProps) {
   }, [reports]);
 
   return (
-    <div className="gallery-surface rounded-2xl overflow-hidden">
-      <div className="px-6 py-4 border-b editorial-rule flex items-center justify-between">
+    <div className="gallery-surface overflow-hidden">
+      <div className="px-6 py-4 border-b-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] flex items-center justify-between gap-2">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-stone-500 dark:text-stone-400">
-            Neighborhood Stewards
+          <h2 className="text-lg font-extrabold text-[var(--color-ink)]">
+            Civic impact honor roll
+          </h2>
+          <p className="text-xs text-[var(--color-muted)] mt-0.5">
+            Neighborhood stewards by verified reports
           </p>
-          <h3 className="font-serif text-xl font-medium text-[#111315] dark:text-[#f4f2ec]">
-            Civic Impact Honor Roll
-          </h3>
         </div>
-        <Award className="w-5 h-5 text-[#d94126]" />
+        <Award className="w-5 h-5 text-[var(--color-accent)] shrink-0" />
       </div>
 
-      <ul className="p-5 divide-y divide-stone-900/10 dark:divide-white/10">
+      <ul className="px-6 py-2 divide-y divide-[var(--color-rule)]">
         {leaders.map((leader, idx) => {
           const initials = leader.name
             .split(" ")
@@ -69,25 +69,25 @@ export function CommunityLeaderboard({ reports }: CommunityLeaderboardProps) {
           return (
             <li
               key={leader.name}
-              className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+              className="py-3.5 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="font-mono text-xs font-semibold text-stone-400 w-5 tabular-nums">
+                <span className="text-xs font-extrabold text-[var(--color-muted)] w-5 tabular-nums">
                   0{idx + 1}
                 </span>
-                <div className="w-9 h-9 rounded-full bg-[#111315] dark:bg-[#f4f2ec] text-white dark:text-[#111315] font-mono text-xs font-semibold flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 bg-[var(--color-ink)] text-[var(--color-paper)] text-xs font-extrabold flex items-center justify-center shrink-0">
                   {initials}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-[#111315] dark:text-[#f4f2ec] truncate">
+                  <div className="text-sm font-extrabold text-[var(--color-ink)] truncate">
                     {leader.name}
                   </div>
-                  <div className="font-mono text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
-                    {leader.filed} filed · {leader.corroborations} confirmations
+                  <div className="text-xs text-[var(--color-muted)] tabular-nums">
+                    {leader.filed} filed, {leader.corroborations} confirmations
                   </div>
                 </div>
               </div>
-              <div className="font-mono text-sm font-semibold text-[#145e42] dark:text-emerald-400 tabular-nums shrink-0">
+              <div className="text-sm font-extrabold text-[var(--color-status-resolved)] tabular-nums shrink-0">
                 {leader.score} pts
               </div>
             </li>

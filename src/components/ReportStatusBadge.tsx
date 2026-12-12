@@ -26,7 +26,7 @@ export const STATUS_STYLE_MAP: Record<CivicStatus, StatusStyleSpec> = {
     container:
       "bg-[var(--color-status-open-soft)] text-[var(--color-status-open)] border-[var(--color-status-open)]",
     overlayContainer:
-      "bg-[var(--color-ink)] text-[var(--color-accent-2)] border-[var(--color-ink)]",
+      "bg-[var(--color-plate-bg)] text-[var(--color-accent-2)] border-[var(--color-accent-2)]",
     dot: "bg-[var(--color-status-open)]",
     ring: "bg-[var(--color-status-open)]",
     ringSpeedClass: "animate-status-ring",
@@ -38,12 +38,12 @@ export const STATUS_STYLE_MAP: Record<CivicStatus, StatusStyleSpec> = {
     container:
       "bg-[var(--color-status-verified-soft)] text-[var(--color-status-verified)] border-[var(--color-status-verified)]",
     overlayContainer:
-      "bg-[var(--color-ink)] text-[var(--color-accent-2)] border-[var(--color-ink)]",
+      "bg-[var(--color-plate-bg)] text-[var(--color-accent-2)] border-[var(--color-accent-2)]",
     dot: "bg-[var(--color-status-verified)]",
     ring: "bg-[var(--color-status-verified)]",
     ringSpeedClass: "animate-status-ring",
     activeButton:
-      "bg-[var(--color-accent-2)] text-[var(--color-ink)] border-[var(--color-ink)]",
+      "bg-[var(--color-accent-2)] text-[var(--color-accent-2-ink)] border-[var(--color-accent-2-ink)]",
     isLivePulse: true,
   },
   in_progress: {
@@ -62,7 +62,7 @@ export const STATUS_STYLE_MAP: Record<CivicStatus, StatusStyleSpec> = {
     container:
       "bg-[var(--color-status-resolved-soft)] text-[var(--color-status-resolved)] border-[var(--color-status-resolved)]",
     overlayContainer:
-      "bg-[var(--color-ink)] text-[var(--color-paper)] border-[var(--color-ink)]",
+      "bg-[var(--color-plate-bg)] text-[var(--color-plate-fg)] border-[var(--color-plate-fg)]",
     dot: "bg-[var(--color-status-resolved)]",
     ring: "bg-[var(--color-status-resolved)]",
     ringSpeedClass: "",

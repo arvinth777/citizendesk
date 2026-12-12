@@ -8,7 +8,6 @@ import {
   Database,
   CheckCircle2,
   AlertCircle,
-  ArrowUpRight,
   Truck,
 } from "lucide-react";
 import { useCivicData } from "../context/CivicDataContext";
@@ -97,14 +96,14 @@ export function Admin({ user, isDemoMode, mapsApiKey }: AdminProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b editorial-rule">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b-2 border-[var(--color-ink)]">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400 mb-2">
-            Municipal Operations Desk
-          </p>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#111315] dark:text-[#f4f2ec]">
-            Crew Dispatch &amp; Ward Control
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-[var(--color-ink)]">
+            Crew dispatch and ward control
           </h1>
+          <p className="text-sm text-[var(--color-muted)] mt-2">
+            Cluster open civic tickets into field crew routes and plot driving itineraries.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -112,31 +111,31 @@ export function Admin({ user, isDemoMode, mapsApiKey }: AdminProps) {
             type="button"
             onClick={handleSeedShowcase}
             disabled={seeding}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-stone-900/15 dark:border-white/15 hover:border-stone-900 dark:hover:border-white text-xs font-mono font-medium text-[#111315] dark:text-[#f4f2ec] transition-colors cursor-pointer"
+            className="wf-btn wf-btn-sm"
           >
             {seeding ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Database className="w-4 h-4 text-stone-500 dark:text-stone-400" />
+              <Database className="w-4 h-4" />
             )}
-            Seed Realistic Civic Cases
+            Seed civic cases
           </button>
 
           <button
             type="button"
             onClick={handleRunDispatch}
             disabled={runningDispatch || openReports.length === 0}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111315] hover:bg-[#d94126] dark:bg-[#f4f2ec] dark:text-[#111315] dark:hover:bg-[#d94126] dark:hover:text-white text-white text-xs font-mono font-medium transition-colors disabled:opacity-55 cursor-pointer"
+            className="wf-btn wf-btn-primary wf-btn-sm"
           >
             {runningDispatch ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Routing Crews with Gemini...
+                Routing crews...
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                Generate Crew Dispatch Plan ({openReports.length} Open)
+                Generate crew plan ({openReports.length} open)
               </>
             )}
           </button>
@@ -145,16 +144,16 @@ export function Admin({ user, isDemoMode, mapsApiKey }: AdminProps) {
 
       {statusMessage && (
         <div
-          className={`gallery-surface rounded-xl px-4 py-3 text-sm flex items-center gap-2 ${
+          className={`p-4 border-2 text-sm flex items-center gap-2 ${
             statusTone === "error"
-              ? "text-[#d94126] border-[#d94126]/35"
-              : "text-[#111315] dark:text-[#f4f2ec]"
+              ? "border-[var(--color-danger)] bg-[var(--color-danger-soft)] text-[var(--color-danger)]"
+              : "border-[var(--color-ink)] bg-[var(--color-paper-2)] text-[var(--color-ink)]"
           }`}
         >
           {statusTone === "error" ? (
-            <AlertCircle className="w-4 h-4 text-[#d94126] shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" />
           ) : (
-            <CheckCircle2 className="w-4 h-4 text-[#145e42] dark:text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[var(--color-status-resolved)] shrink-0" />
           )}
           <span>{statusMessage}</span>
         </div>
@@ -163,26 +162,26 @@ export function Admin({ user, isDemoMode, mapsApiKey }: AdminProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-6 space-y-4">
           {dispatchPlans.length === 0 ? (
-            <div className="gallery-surface rounded-2xl p-6 text-sm text-stone-600 dark:text-stone-300">
-              No active dispatch plans yet. Click &ldquo;Generate Crew Dispatch
-              Plan&rdquo; to cluster open issues by geography and severity.
+            <div className="gallery-surface p-6 text-sm text-[var(--color-ink-2)] leading-relaxed">
+              No active dispatch plans yet. Select &ldquo;Generate crew plan&rdquo;
+              to cluster open issues by geography and severity.
             </div>
           ) : (
             dispatchPlans.slice(0, 3).map((plan) => (
               <div
                 key={plan.id}
-                className="gallery-surface rounded-2xl overflow-hidden"
+                className="gallery-surface overflow-hidden"
               >
-                <div className="px-6 py-4 border-b editorial-rule flex items-center justify-between">
+                <div className="px-6 py-4 border-b-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] flex items-center justify-between gap-2">
                   <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-stone-500 dark:text-stone-400">
-                      Autonomous Dispatch Plan
-                    </p>
-                    <h3 className="font-serif text-xl font-medium text-[#111315] dark:text-[#f4f2ec]">
+                    <h2 className="text-lg font-extrabold text-[var(--color-ink)]">
                       {plan.planTitle}
-                    </h3>
+                    </h2>
+                    <p className="text-xs text-[var(--color-muted)] mt-0.5">
+                      Autonomous dispatch plan
+                    </p>
                   </div>
-                  <span className="font-mono text-[11px] uppercase font-semibold text-[#145e42] dark:text-emerald-400">
+                  <span className="text-xs font-extrabold text-[var(--color-status-resolved)] px-2.5 py-1 border-2 border-[var(--color-status-resolved)] bg-[var(--color-status-resolved-soft)]">
                     {plan.status}
                   </span>
                 </div>
@@ -191,27 +190,26 @@ export function Admin({ user, isDemoMode, mapsApiKey }: AdminProps) {
                   {(plan.crews || []).map((crew, idx) => (
                     <div
                       key={idx}
-                      className="p-4 rounded-xl bg-stone-900/[0.03] dark:bg-white/[0.04] border editorial-rule space-y-2"
+                      className="signage-well p-4 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 font-mono text-xs font-semibold text-[#111315] dark:text-[#f4f2ec]">
-                          <Truck className="w-4 h-4 text-[#d94126]" />
+                        <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--color-ink)]">
+                          <Truck className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
                           <span>{crew.crewName}</span>
                         </div>
-                        <span className="font-mono text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+                        <span className="text-xs font-medium text-[var(--color-muted)] tabular-nums">
                           {crew.assignedIssueIds?.length || 0} stops
                         </span>
                       </div>
-                      <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+                      <p className="text-xs text-[var(--color-ink-2)] leading-relaxed">
                         {crew.routeSummary}
                       </p>
                       <Link
                         to={`/map?crew=${idx}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-mono font-medium text-[#145e42] dark:text-emerald-400 hover:underline pt-1"
+                        className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--color-accent)] underline underline-offset-4 hover:text-[var(--color-ink)] pt-1"
                       >
                         <RouteIcon className="w-3.5 h-3.5" />
-                        Plot Google Maps Driving Route
-                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        Plot driving route on map
                       </Link>
                     </div>
                   ))}
@@ -222,7 +220,7 @@ export function Admin({ user, isDemoMode, mapsApiKey }: AdminProps) {
         </div>
 
         <div className="lg:col-span-6">
-          <div className="h-[480px] rounded-2xl overflow-hidden border editorial-rule shadow-xl bg-stone-200 dark:bg-stone-900">
+          <div className="h-[480px] overflow-hidden border-2 border-[var(--color-ink)] bg-[var(--color-paper-2)]">
             {mapsApiKey ? (
               <GoogleMap
                 defaultCenter={{ lat: 12.9616, lng: 77.6046 }}
@@ -238,15 +236,15 @@ export function Admin({ user, isDemoMode, mapsApiKey }: AdminProps) {
                     title={rep.address}
                   >
                     <Pin
-                      background={rep.severity >= 4 ? "#d94126" : "#111315"}
-                      borderColor="#f6f4ef"
-                      glyphColor="#f6f4ef"
+                      background={rep.severity >= 4 ? "#C63626" : "#14161D"}
+                      borderColor="#EFF1F5"
+                      glyphColor="#EFF1F5"
                     />
                   </AdvancedMarker>
                 ))}
               </GoogleMap>
             ) : (
-              <div className="h-full flex items-center justify-center font-mono text-xs text-stone-500">
+              <div className="h-full flex items-center justify-center text-xs text-[var(--color-muted)]">
                 Loading municipal map...
               </div>
             )}

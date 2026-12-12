@@ -15,27 +15,27 @@ export function Settings({ user, isDemoMode, onLogout }: SettingsProps) {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 space-y-6">
-      <div className="pb-6 border-b editorial-rule">
-        <p className="font-mono text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400 mb-2">
-          {t("Workspace Preferences")}
-        </p>
-        <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#111315] dark:text-[#f4f2ec]">
+      <div className="pb-6 border-b-2 border-[var(--color-ink)]">
+        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-[var(--color-ink)]">
           {t("Settings & Account")}
         </h1>
+        <p className="text-sm text-[var(--color-muted)] mt-2">
+          Manage your active Citizen Desk session, display contrast, and interface language.
+        </p>
       </div>
 
-      <div className="gallery-surface rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-full bg-[#111315] dark:bg-[#f4f2ec] flex items-center justify-center text-white dark:text-[#111315]">
+      <div className="gallery-surface p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-12 h-12 bg-[var(--color-ink)] flex items-center justify-center text-[var(--color-paper)] shrink-0">
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <div>
-            <h2 className="font-serif text-lg font-medium text-[#111315] dark:text-[#f4f2ec]">
+          <div className="min-w-0">
+            <h2 className="text-lg font-extrabold text-[var(--color-ink)] truncate">
               {user?.displayName || "Citizen"}
             </h2>
-            <p className="font-mono text-xs text-stone-500 dark:text-stone-400">
+            <p className="text-xs text-[var(--color-muted)] truncate">
               {user?.email ||
-                (isDemoMode ? "Demo Workspace Session" : "Anonymous Guest")}
+                (isDemoMode ? "Demo workspace session" : "Anonymous guest")}
             </p>
           </div>
         </div>
@@ -43,40 +43,42 @@ export function Settings({ user, isDemoMode, onLogout }: SettingsProps) {
         <button
           type="button"
           onClick={onLogout}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#d94126]/40 text-[#d94126] hover:bg-[#d94126]/10 text-xs font-mono font-medium transition-colors cursor-pointer"
+          className="wf-btn wf-btn-danger wf-btn-sm"
         >
           <LogOut className="w-4 h-4" />
           {t("Sign Out")}
         </button>
       </div>
 
-      <div className="gallery-surface rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <Sun className="w-4 h-4 text-[#d94126]" />
+      <div className="gallery-surface p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Sun className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
           <div>
-            <h3 className="font-serif text-base font-medium text-[#111315] dark:text-[#f4f2ec]">
+            <h3 className="text-base font-extrabold text-[var(--color-ink)]">
               {t("Appearance")}
             </h3>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              {t("Switch between warm travertine daylight and obsidian dusk.")}
+            <p className="text-xs text-[var(--color-muted)] mt-0.5">
+              Switch between platform light and high-contrast night mode.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="inline-flex border-2 border-[var(--color-ink)] bg-[var(--color-paper-3)]">
           {[
             { id: "light" as const, label: t("Light"), icon: Sun },
             { id: "dark" as const, label: t("Dark"), icon: Moon },
             { id: "system" as const, label: t("System"), icon: Monitor },
-          ].map((opt) => (
+          ].map((opt, idx) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => setTheme(opt.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-medium border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold transition-colors duration-100 cursor-pointer ${
+                idx > 0 ? "border-l-2 border-[var(--color-ink)]" : ""
+              } ${
                 theme === opt.id
-                  ? "bg-[#111315] text-white border-[#111315] dark:bg-[#f4f2ec] dark:text-[#111315] dark:border-[#f4f2ec]"
-                  : "bg-transparent border-stone-900/15 dark:border-white/15 text-stone-700 dark:text-stone-300 hover:border-stone-900 dark:hover:border-white"
+                  ? "bg-[var(--color-ink)] text-[var(--color-paper)]"
+                  : "text-[var(--color-ink)] hover:bg-[var(--color-paper-2)]"
               }`}
             >
               <opt.icon className="w-3.5 h-3.5" />
@@ -86,34 +88,36 @@ export function Settings({ user, isDemoMode, onLogout }: SettingsProps) {
         </div>
       </div>
 
-      <div className="gallery-surface rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <Globe className="w-4 h-4 text-[#145e42] dark:text-emerald-400" />
+      <div className="gallery-surface p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Globe className="w-4 h-4 text-[var(--color-status-resolved)] shrink-0" />
           <div>
-            <h3 className="font-serif text-base font-medium text-[#111315] dark:text-[#f4f2ec]">
+            <h3 className="text-base font-extrabold text-[var(--color-ink)]">
               {t("Interface Language")}
             </h3>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
+            <p className="text-xs text-[var(--color-muted)] mt-0.5">
               {t("Choose your preferred display locale.")}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="inline-flex flex-wrap border-2 border-[var(--color-ink)] bg-[var(--color-paper-3)]">
           {[
             { code: "en", label: "English" },
             { code: "hi", label: "हिन्दी" },
             { code: "kn", label: "ಕನ್ನಡ" },
             { code: "ta", label: "தமிழ்" },
-          ].map((lang) => (
+          ].map((lang, idx) => (
             <button
               key={lang.code}
               type="button"
               onClick={() => i18n.changeLanguage(lang.code)}
-              className={`px-3 py-1.5 rounded-full text-xs font-mono font-medium border transition-colors cursor-pointer ${
+              className={`px-3 py-2 text-xs font-extrabold transition-colors duration-100 cursor-pointer ${
+                idx > 0 ? "border-l-2 border-[var(--color-ink)]" : ""
+              } ${
                 i18n.language === lang.code
-                  ? "bg-[#111315] text-white border-[#111315] dark:bg-[#f4f2ec] dark:text-[#111315] dark:border-[#f4f2ec]"
-                  : "bg-transparent border-stone-900/15 dark:border-white/15 text-stone-700 dark:text-stone-300 hover:border-stone-900 dark:hover:border-white"
+                  ? "bg-[var(--color-ink)] text-[var(--color-paper)]"
+                  : "text-[var(--color-ink)] hover:bg-[var(--color-paper-2)]"
               }`}
             >
               {lang.label}

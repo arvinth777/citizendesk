@@ -185,11 +185,11 @@ export default function App() {
   const quotaBanner = quotaExceeded ? (
     <div
       role="alert"
-      className="sticky top-0 z-50 bg-amber-100 border-b border-amber-400 px-4 py-2.5 text-amber-950"
+      className="sticky top-0 z-50 bg-[var(--color-accent-2)] border-b-2 border-[var(--color-ink)] px-4 py-2.5 text-[var(--color-accent-2-ink)]"
     >
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
         <div className="flex items-center gap-2 font-medium">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700" />
+          <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>
             Google Maps Demo API key daily quota has been reached. Switch to
             your own Google Cloud project key to restore uninterrupted Maps,
@@ -200,7 +200,7 @@ export default function App() {
           href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 font-semibold underline hover:no-underline whitespace-nowrap"
+          className="inline-flex items-center gap-1 font-extrabold underline hover:no-underline whitespace-nowrap"
         >
           Quota &amp; Billing Guide
           <ExternalLink className="w-3.5 h-3.5" />
@@ -211,8 +211,8 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen surface-stone-gallery flex items-center justify-center">
-        <div className="relative z-10 gallery-surface rounded-xl px-6 py-4 font-mono text-xs tracking-widest uppercase text-[#111315] dark:text-[#f4f2ec]">
+      <div className="min-h-screen surface-stone-gallery flex items-center justify-center px-4">
+        <div className="relative z-10 gallery-surface px-6 py-4 text-xs font-extrabold text-[var(--color-ink)]">
           Loading Citizen Desk...
         </div>
       </div>
@@ -234,7 +234,10 @@ export default function App() {
                 isDemoMode={isDemoMode}
                 onLogout={handleLogout}
               />
-              <main className="relative z-10 flex-1 pb-20 md:pb-8">
+              <main
+                id="main-content"
+                className="relative z-10 flex-1 pb-28 md:pb-20"
+              >
                 <AnimatedAppRoutes
                   activeUser={activeUser}
                   isAdmin={isAdmin}

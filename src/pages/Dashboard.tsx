@@ -110,71 +110,73 @@ export function Dashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 space-y-8">
-      {/* Editorial Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b editorial-rule">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b-2 border-[var(--color-ink)]">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400 mb-2">
-            Civic Telemetry &amp; Spatial Insights
-          </p>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#111315] dark:text-[#f4f2ec]">
-            Municipal Analytics Ledger
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-[var(--color-ink)]">
+            Municipal analytics ledger
           </h1>
+          <p className="text-sm text-[var(--color-muted)] mt-2">
+            Live civic intake counts, ward clearance rates, and hotspot cluster tracking.
+          </p>
         </div>
 
         <button
           type="button"
           onClick={runForecast}
           disabled={loadingForecast}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111315] hover:bg-[#d94126] dark:bg-[#f4f2ec] dark:text-[#111315] dark:hover:bg-[#d94126] dark:hover:text-white text-white text-xs font-mono font-medium transition-colors disabled:opacity-60 cursor-pointer"
+          className="wf-btn wf-btn-ink wf-btn-sm"
         >
           {loadingForecast ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              Analyzing Spatial Clusters...
+              Analyzing spatial clusters...
             </>
           ) : (
             <>
               <Sparkles className="w-4 h-4" />
-              Run Gemini Predictive Forecast
+              Run predictive forecast
             </>
           )}
         </button>
       </div>
 
-      {/* Clean Unboxed Hairline KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 border-b editorial-rule pb-6 divide-y sm:divide-y-0 sm:divide-x divide-stone-900/10 dark:divide-white/10">
+      <div className="grid grid-cols-2 lg:grid-cols-4 border-2 border-[var(--color-ink)] bg-[var(--color-paper-3)]">
         {[
           {
-            label: "Total Filed Cases",
+            label: "Total filed cases",
             value: stats.total,
-            tone: "text-[#111315] dark:text-[#f4f2ec]",
+            tone: "text-[var(--color-ink)]",
           },
           {
-            label: "Urgent Open (Sev 4–5)",
+            label: "Urgent open (Sev 4-5)",
             value: stats.critical,
-            tone: "text-[#d94126]",
+            tone: "text-[var(--color-danger)]",
           },
           {
-            label: "Clearance Rate",
+            label: "Clearance rate",
             value: `${stats.rate}%`,
-            tone: "text-[#145e42] dark:text-emerald-400",
+            tone: "text-[var(--color-status-resolved)]",
           },
           {
-            label: "Citizen Confirmations",
+            label: "Citizen confirmations",
             value: stats.corroborations,
-            tone: "text-[#111315] dark:text-[#f4f2ec]",
+            tone: "text-[var(--color-accent)]",
           },
         ].map((kpi, idx) => (
           <div
             key={kpi.label}
-            className={`py-4 sm:py-2 ${idx === 0 ? "sm:pr-6" : "sm:px-6"}`}
+            className={`p-5 ${
+              idx % 2 === 1 ? "border-l-2 border-[var(--color-ink)]" : ""
+            } ${
+              idx >= 2
+                ? "border-t-2 lg:border-t-0 lg:border-l-2 border-[var(--color-ink)]"
+                : ""
+            }`}
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-stone-500 dark:text-stone-400">
+            <p className="text-xs font-medium text-[var(--color-muted)]">
               {kpi.label}
             </p>
-            <p
-              className={`font-serif text-4xl font-medium mt-2 tabular-nums ${kpi.tone}`}
-            >
+            <p className={`text-3xl sm:text-4xl font-extrabold mt-2 tabular-nums ${kpi.tone}`}>
               {kpi.value}
             </p>
           </div>
@@ -182,49 +184,49 @@ export function Dashboard() {
       </div>
 
       {forecastError && (
-        <div className="gallery-surface rounded-xl p-4 text-sm text-[#d94126]">
+        <div className="p-4 border-2 border-[var(--color-danger)] bg-[var(--color-danger-soft)] text-sm text-[var(--color-danger)]">
           {forecastError}
         </div>
       )}
 
       {forecast && (
-        <div className="gallery-surface rounded-2xl overflow-hidden">
-          <div className="px-6 py-4 border-b editorial-rule flex items-center justify-between">
-            <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#145e42] dark:text-emerald-400">
-              <TrendingUp className="w-4 h-4" />
-              Gemini 30-Day Civic Risk Forecast
+        <div className="gallery-surface overflow-hidden">
+          <div className="px-6 py-4 border-b-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[var(--color-ink)]">
+              <TrendingUp className="w-4 h-4 text-[var(--color-accent)]" />
+              30-day civic risk forecast
             </div>
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase text-[#d94126]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--color-danger)]">
               <AlertTriangle className="w-3.5 h-3.5" />
-              Risk: {forecast.riskLevel}
+              Risk level: {forecast.riskLevel}
             </span>
           </div>
 
           <div className="p-6 space-y-5">
-            <p className="font-serif text-xl text-[#111315] dark:text-[#f4f2ec] leading-relaxed">
+            <p className="text-base sm:text-lg font-medium text-[var(--color-ink)] leading-relaxed">
               {forecast.forecast}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-stone-900/[0.03] dark:bg-white/[0.04] border editorial-rule">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold mb-2">
-                  Hotspot Corridors
+              <div className="signage-well p-4">
+                <p className="text-xs font-extrabold text-[var(--color-ink)] mb-2">
+                  Hotspot corridors
                 </p>
-                <ul className="space-y-1.5 text-sm text-[#111315] dark:text-[#f4f2ec]">
+                <ul className="space-y-1.5 text-sm text-[var(--color-ink-2)]">
                   {(forecast.hotspotZones || []).map((z, i) => (
                     <li key={i} className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-[#d94126] shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[var(--color-danger)] shrink-0" />
                       <span>{z}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="p-4 rounded-xl bg-stone-900/[0.03] dark:bg-white/[0.04] border editorial-rule">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-[#145e42] dark:text-emerald-400 font-semibold mb-2">
-                  Preventive Recommendations
+              <div className="signage-well p-4">
+                <p className="text-xs font-extrabold text-[var(--color-status-resolved)] mb-2">
+                  Preventive recommendations
                 </p>
-                <ul className="space-y-1.5 text-xs text-stone-700 dark:text-stone-300 list-disc pl-4">
+                <ul className="space-y-1.5 text-xs text-[var(--color-ink-2)] list-disc pl-4">
                   {(forecast.recommendations || []).map((rec, i) => (
                     <li key={i} className="leading-relaxed">
                       {rec}
@@ -237,14 +239,13 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* Charts + Honor Roll */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-6">
-          <div className="gallery-surface rounded-2xl p-6">
-            <h3 className="font-serif text-xl font-medium text-[#111315] dark:text-[#f4f2ec] mb-4">
-              Reports by Infrastructure Category
-            </h3>
-            <div className="h-64 w-full">
+          <div className="gallery-surface p-6">
+            <h2 className="text-lg font-extrabold text-[var(--color-ink)] mb-4">
+              Reports by infrastructure category
+            </h2>
+            <div className="h-64 w-full text-[var(--color-muted)]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={categoryData}
@@ -252,37 +253,43 @@ export function Dashboard() {
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#a8a29e"
-                    opacity={0.25}
+                    stroke="currentColor"
+                    opacity={0.22}
                   />
                   <XAxis
                     dataKey="name"
-                    tick={{ fontSize: 11, fill: "#78716c" }}
+                    tick={{ fontSize: 11, fill: "currentColor" }}
+                    stroke="currentColor"
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fontSize: 11, fill: "#78716c" }}
+                    tick={{ fontSize: 11, fill: "currentColor" }}
+                    stroke="currentColor"
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#111315",
-                      borderColor: "#292524",
-                      borderRadius: "10px",
+                      backgroundColor: "var(--color-ink)",
+                      border: "2px solid var(--color-ink)",
+                      borderRadius: "0px",
                       fontSize: "12px",
-                      color: "#f4f2ec",
+                      color: "var(--color-paper)",
                     }}
                   />
-                  <Bar dataKey="count" fill="#d94126" radius={[6, 6, 0, 0]} />
+                  <Bar
+                    dataKey="count"
+                    fill="var(--color-accent)"
+                    radius={[0, 0, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="gallery-surface rounded-2xl p-6">
-            <h3 className="font-serif text-xl font-medium text-[#111315] dark:text-[#f4f2ec] mb-4">
-              7-Day Civic Intake Trend
-            </h3>
-            <div className="h-56 w-full">
+          <div className="gallery-surface p-6">
+            <h2 className="text-lg font-extrabold text-[var(--color-ink)] mb-4">
+              7-day civic intake trend
+            </h2>
+            <div className="h-56 w-full text-[var(--color-muted)]">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart
                   data={trendData}
@@ -290,32 +297,34 @@ export function Dashboard() {
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#a8a29e"
-                    opacity={0.25}
+                    stroke="currentColor"
+                    opacity={0.22}
                   />
                   <XAxis
                     dataKey="date"
-                    tick={{ fontSize: 11, fill: "#78716c" }}
+                    tick={{ fontSize: 11, fill: "currentColor" }}
+                    stroke="currentColor"
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fontSize: 11, fill: "#78716c" }}
+                    tick={{ fontSize: 11, fill: "currentColor" }}
+                    stroke="currentColor"
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#111315",
-                      borderColor: "#292524",
-                      borderRadius: "10px",
+                      backgroundColor: "var(--color-ink)",
+                      border: "2px solid var(--color-ink)",
+                      borderRadius: "0px",
                       fontSize: "12px",
-                      color: "#f4f2ec",
+                      color: "var(--color-paper)",
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey="filed"
-                    stroke="#145e42"
-                    fill="#145e42"
-                    fillOpacity={0.22}
+                    stroke="var(--color-status-resolved)"
+                    fill="var(--color-status-resolved)"
+                    fillOpacity={0.2}
                     strokeWidth={2.5}
                   />
                 </AreaChart>
@@ -327,11 +336,13 @@ export function Dashboard() {
         <div className="lg:col-span-5 space-y-6">
           <CommunityLeaderboard reports={reports} />
 
-          <div className="gallery-surface rounded-2xl p-6 space-y-3">
-            <h3 className="font-serif text-xl font-medium text-[#111315] dark:text-[#f4f2ec]">
-              Top Escalation Priorities
-            </h3>
-            <div className="divide-y divide-stone-900/10 dark:divide-white/10">
+          <div className="gallery-surface overflow-hidden">
+            <div className="px-6 py-4 border-b-2 border-[var(--color-ink)] bg-[var(--color-paper-2)]">
+              <h2 className="text-lg font-extrabold text-[var(--color-ink)]">
+                Top escalation priorities
+              </h2>
+            </div>
+            <div className="px-6 py-2 divide-y divide-[var(--color-rule)]">
               {[...reports]
                 .filter((r) => r.status !== "resolved")
                 .sort((a, b) => (b.priorityScore || 0) - (a.priorityScore || 0))
@@ -339,20 +350,20 @@ export function Dashboard() {
                 .map((r) => (
                   <div
                     key={r.id}
-                    className="py-3 flex items-center justify-between gap-3"
+                    className="py-3.5 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#111315] dark:text-[#f4f2ec] truncate">
+                      <p className="text-sm font-extrabold text-[var(--color-ink)] truncate">
                         {r.address}
                       </p>
-                      <p className="font-mono text-[11px] text-stone-500 dark:text-stone-400">
-                        {CATEGORY_LABELS[r.category]} · {r.corroborationCount}{" "}
+                      <p className="text-xs text-[var(--color-muted)] mt-0.5 tabular-nums">
+                        {CATEGORY_LABELS[r.category]}, {r.corroborationCount}{" "}
                         confirmations
                       </p>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
                       <ReportStatusBadge status={r.status} size="xs" />
-                      <span className="font-mono text-xs font-semibold text-[#d94126] tabular-nums">
+                      <span className="text-xs font-extrabold text-[var(--color-accent)] tabular-nums">
                         {r.priorityScore} pts
                       </span>
                     </div>

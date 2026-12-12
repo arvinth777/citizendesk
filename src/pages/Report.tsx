@@ -20,7 +20,6 @@ import {
   Loader2,
   X,
   CheckCircle2,
-  ArrowUpRight,
   Mail,
 } from "lucide-react";
 import { useCivicData } from "../context/CivicDataContext";
@@ -508,55 +507,55 @@ export function Report({ user, mapsApiKey }: ReportProps) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-10 space-y-6">
         <motion.div
-          initial={{ opacity: 0, scale: 0.97, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          className="gallery-surface rounded-2xl overflow-hidden"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="gallery-surface overflow-hidden"
         >
-          <div className="px-8 py-4 border-b editorial-rule flex items-center justify-between">
-            <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#145e42] dark:text-emerald-400">
+          <div className="px-6 sm:px-8 py-4 border-b-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-[var(--color-status-resolved)]">
               {receipt.isDuplicate
-                ? "Corroboration Logged"
-                : "Field Ticket Issued"}
+                ? "Corroboration logged"
+                : "Field ticket issued"}
             </span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#145e42] dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--color-status-resolved)]">
               <CheckCircle2 className="w-4 h-4" />
               Verified
             </span>
           </div>
 
-          <div className="p-8 space-y-6">
-            <h1 className="font-serif text-3xl font-medium text-[#111315] dark:text-[#f4f2ec]">
+          <div className="p-6 sm:p-8 space-y-6">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-ink)]">
               {receipt.isDuplicate
-                ? "Existing Case Priority Boosted"
-                : "Your Civic Report is Live"}
+                ? "Existing case priority boosted"
+                : "Your civic report is live"}
             </h1>
 
-            <div className="grid grid-cols-3 border-y editorial-rule divide-x divide-stone-900/10 dark:divide-white/10 font-mono text-xs">
-              <div className="py-4 pr-4">
-                <div className="text-stone-500 dark:text-stone-400">Category</div>
-                <div className="text-sm font-semibold text-[#111315] dark:text-[#f4f2ec] mt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 border-2 border-[var(--color-ink)] bg-[var(--color-paper-3)] text-xs">
+              <div className="p-4">
+                <div className="text-[var(--color-muted)]">Category</div>
+                <div className="text-sm font-extrabold text-[var(--color-ink)] mt-1">
                   {CATEGORY_LABELS[receipt.category] || receipt.category}
                 </div>
               </div>
-              <div className="py-4 px-4">
-                <div className="text-stone-500 dark:text-stone-400">Severity</div>
-                <div className="text-sm font-semibold text-[#d94126] mt-1 tabular-nums">
+              <div className="p-4 border-t-2 sm:border-t-0 sm:border-l-2 border-[var(--color-ink)]">
+                <div className="text-[var(--color-muted)]">Severity</div>
+                <div className="text-sm font-extrabold text-[var(--color-danger)] mt-1 tabular-nums">
                   {receipt.severity} / 5
                 </div>
               </div>
-              <div className="py-4 pl-4">
-                <div className="text-stone-500 dark:text-stone-400">Priority</div>
-                <div className="text-sm font-semibold text-[#145e42] dark:text-emerald-400 mt-1 tabular-nums">
+              <div className="p-4 border-t-2 sm:border-t-0 sm:border-l-2 border-[var(--color-ink)]">
+                <div className="text-[var(--color-muted)]">Priority</div>
+                <div className="text-sm font-extrabold text-[var(--color-status-resolved)] mt-1 tabular-nums">
                   {receipt.priorityScore} pts
                 </div>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-stone-900/[0.03] dark:bg-white/[0.04] border editorial-rule">
-              <p className="font-mono text-[10px] uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold mb-1">
-                Gemini Escalation Brief
+            <div className="signage-well p-4">
+              <p className="text-xs font-extrabold text-[var(--color-ink)] mb-1">
+                Escalation brief
               </p>
-              <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+              <p className="text-sm text-[var(--color-ink-2)] leading-relaxed">
                 {receipt.escalationSummary}
               </p>
             </div>
@@ -566,19 +565,18 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                 <button
                   type="button"
                   onClick={() => setEmailModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#d94126] hover:bg-[#b8321b] text-white text-xs font-mono font-medium transition-colors cursor-pointer"
+                  className="wf-btn wf-btn-primary wf-btn-sm"
                 >
                   <Mail className="w-4 h-4" />
-                  Email Ward Officials + Photo via Gmail
+                  Email ward officials via Gmail
                 </button>
               )}
 
               <Link
                 to={`/map?reportId=${receipt.id}`}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111315] hover:bg-[#d94126] dark:bg-[#f4f2ec] dark:text-[#111315] text-white text-xs font-mono font-medium transition-colors"
+                className="wf-btn wf-btn-ink wf-btn-sm"
               >
-                Inspect on Live Map
-                <ArrowUpRight className="w-4 h-4" />
+                Inspect on live map
               </Link>
 
               <button
@@ -592,9 +590,9 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                   setMediaKind("none");
                   setMunicipalityInfo(null);
                 }}
-                className="px-5 py-2.5 rounded-full border border-stone-900/15 dark:border-white/15 text-xs font-mono font-medium text-[#111315] dark:text-[#f4f2ec] hover:border-stone-900 dark:hover:border-white transition-colors cursor-pointer"
+                className="wf-btn wf-btn-sm"
               >
-                File Another Report
+                File another report
               </button>
             </div>
 
@@ -629,22 +627,19 @@ export function Report({ user, mapsApiKey }: ReportProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b editorial-rule">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b-2 border-[var(--color-ink)]">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400 mb-2">
-            Multimodal Field Intake &amp; Direct Ward Dispatch
-          </p>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#111315] dark:text-[#f4f2ec]">
-            File a Civic Issue Dossier
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-[var(--color-ink)]">
+            File a civic issue dossier
           </h1>
+          <p className="text-sm text-[var(--color-muted)] mt-2">
+            Attach a street photo or voice note, pin the exact GPS spot, and prepare direct ward dispatch.
+          </p>
         </div>
-        <span className="font-mono text-xs text-stone-500 dark:text-stone-400">
-          Photo · Video · Multilingual Voice · Gmail to Ward Officials
-        </span>
       </div>
 
       {errorMsg && (
-        <div className="gallery-surface rounded-xl p-4 text-sm text-[#d94126] border-[#d94126]/35">
+        <div className="p-4 border-2 border-[var(--color-danger)] bg-[var(--color-danger-soft)] text-sm text-[var(--color-danger)]">
           {errorMsg}
         </div>
       )}
@@ -653,23 +648,22 @@ export function Report({ user, mapsApiKey }: ReportProps) {
         onSubmit={handleSubmit}
         className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
-        {/* Left Column */}
         <div className="lg:col-span-6 space-y-6">
-          <div className="gallery-surface rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#111315] dark:text-[#f4f2ec]">
-                01 · Visual Evidence (Photo or Video)
-              </div>
+          <div className="gallery-surface p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-[var(--color-ink)]">
+                01. Visual evidence (photo or video)
+              </h2>
               {analyzingMedia && (
-                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#d94126] font-medium">
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--color-accent)]">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  Gemini Analyzing...
+                  Analyzing media...
                 </span>
               )}
             </div>
 
             {mediaPreview ? (
-              <div className="relative rounded-xl overflow-hidden border editorial-rule bg-stone-950">
+              <div className="relative overflow-hidden border-2 border-[var(--color-ink)] bg-[var(--color-ink)]">
                 {mediaKind === "video" ? (
                   <video
                     src={mediaPreview}
@@ -680,7 +674,7 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                   <img
                     src={mediaPreview}
                     alt="Uploaded civic evidence preview"
-                    className="w-full max-h-72 object-cover"
+                    className="w-full max-h-72 object-cover wf-photo"
                   />
                 )}
                 <button
@@ -692,24 +686,23 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                     setMediaKind("none");
                   }}
                   aria-label="Remove uploaded media"
-                  className="absolute top-3 right-3 p-1.5 rounded-full bg-black/70 text-white hover:bg-[#d94126] transition-colors cursor-pointer"
+                  className="absolute top-3 right-3 w-8 h-8 border-2 border-[var(--color-paper)] bg-[var(--color-ink)] text-[var(--color-paper)] hover:bg-[var(--color-danger)] flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center gap-3 p-8 rounded-xl border border-dashed border-stone-900/20 dark:border-white/20 hover:border-[#d94126] bg-stone-900/[0.02] dark:bg-white/[0.02] transition-colors cursor-pointer text-center">
-                <div className="flex items-center gap-3 text-stone-700 dark:text-stone-300">
+              <label className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-[var(--color-ink)] hover:border-[var(--color-accent)] bg-[var(--color-paper-2)] transition-colors cursor-pointer text-center">
+                <div className="flex items-center gap-3 text-[var(--color-ink)]">
                   <Camera className="w-7 h-7" />
                   <Video className="w-7 h-7" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-[#111315] dark:text-[#f4f2ec]">
+                  <p className="text-sm font-extrabold text-[var(--color-ink)]">
                     Upload a street photograph or short video clip
                   </p>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                    Gemini auto-drafts the report &amp; attaches your photo
-                    directly when emailing ward officials
+                  <p className="text-xs text-[var(--color-muted)] mt-1">
+                    Auto-drafts the field report and attaches your photo when emailing ward officials
                   </p>
                 </div>
                 <input
@@ -722,13 +715,13 @@ export function Report({ user, mapsApiKey }: ReportProps) {
             )}
           </div>
 
-          <div className="gallery-surface rounded-2xl p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="gallery-surface p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#111315] dark:text-[#f4f2ec]">
-                  02 · Details &amp; Multilingual Voice Intake
-                </div>
-                <p className="text-[11px] font-mono text-stone-500 dark:text-stone-400 mt-0.5">
+                <h2 className="text-sm font-extrabold text-[var(--color-ink)]">
+                  02. Details and multilingual voice intake
+                </h2>
+                <p className="text-xs text-[var(--color-muted)] mt-0.5">
                   Speak in English, Hindi, Kannada, Tamil, Telugu, or Marathi
                 </p>
               </div>
@@ -737,10 +730,8 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                 type="button"
                 onClick={toggleVoiceRecording}
                 disabled={transcribing}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-mono font-medium transition-colors cursor-pointer ${
-                  recording
-                    ? "bg-[#d94126] text-white"
-                    : "border border-stone-900/15 dark:border-white/15 text-[#111315] dark:text-[#f4f2ec] hover:border-stone-900 dark:hover:border-white"
+                className={`wf-btn wf-btn-sm ${
+                  recording ? "wf-btn-primary" : ""
                 }`}
               >
                 {transcribing ? (
@@ -751,19 +742,19 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                 ) : recording ? (
                   <>
                     <Square className="w-3.5 h-3.5" />
-                    Stop Recording
+                    Stop recording
                   </>
                 ) : (
                   <>
-                    <Mic className="w-3.5 h-3.5 text-[#d94126]" />
-                    Speak Report
+                    <Mic className="w-3.5 h-3.5" />
+                    Speak report
                   </>
                 )}
               </button>
             </div>
 
             {voiceNotice && (
-              <p className="text-xs font-mono text-[#145e42] dark:text-emerald-400">
+              <p className="text-xs font-extrabold text-[var(--color-status-resolved)]">
                 {voiceNotice}
               </p>
             )}
@@ -774,10 +765,10 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                   key={c.id}
                   type="button"
                   onClick={() => setCategory(c.id)}
-                  className={`px-3 py-2 rounded-xl text-xs font-mono font-medium border transition-colors cursor-pointer ${
+                  className={`px-3 py-2.5 text-xs font-extrabold border-2 transition-colors duration-100 cursor-pointer ${
                     category === c.id
-                      ? "bg-[#111315] text-white border-[#111315] dark:bg-[#f4f2ec] dark:text-[#111315] dark:border-[#f4f2ec]"
-                      : "bg-transparent border-stone-900/12 dark:border-white/12 text-stone-700 dark:text-stone-300 hover:border-stone-900 dark:hover:border-white"
+                      ? "bg-[var(--color-ink)] text-[var(--color-paper)] border-[var(--color-ink)]"
+                      : "bg-[var(--color-paper-3)] border-[var(--color-ink)] text-[var(--color-ink)] hover:bg-[var(--color-paper-2)]"
                   }`}
                 >
                   {c.label}
@@ -788,9 +779,9 @@ export function Report({ user, mapsApiKey }: ReportProps) {
             <div>
               <label
                 htmlFor="issue-desc"
-                className="block font-mono text-[11px] uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5"
+                className="block text-xs font-extrabold text-[var(--color-ink)] mb-1.5"
               >
-                Field Description
+                Field description
               </label>
               <textarea
                 id="issue-desc"
@@ -798,50 +789,48 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe the hazard, affected lane or landmark, and any immediate risk..."
-                className="w-full rounded-xl p-3.5 bg-white dark:bg-stone-900 border border-stone-900/12 dark:border-white/12 text-sm text-[#111315] dark:text-[#f4f2ec] placeholder:text-stone-400 focus:outline-none focus:border-[#d94126]"
+                className="wf-input text-sm"
               />
             </div>
 
-            <motion.button
-              whileTap={{ scale: 0.99 }}
+            <button
               type="submit"
               disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#111315] hover:bg-[#d94126] dark:bg-[#f4f2ec] dark:text-[#111315] dark:hover:bg-[#d94126] dark:hover:text-white text-white font-mono font-medium text-xs shadow-md transition-colors disabled:opacity-60 cursor-pointer"
+              className="wf-btn wf-btn-primary w-full"
             >
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Filing Ticket &amp; Resolving Ward Officers...
+                  Filing ticket and resolving ward officers...
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  Submit Report &amp; Prepare Ward Dispatch
+                  Submit report and prepare ward dispatch
                 </>
               )}
-            </motion.button>
+            </button>
           </div>
         </div>
 
-        {/* Right Column: Live Map Picker + Full Ward & Officer Hierarchy */}
         <div className="lg:col-span-6 space-y-6">
-          <div className="gallery-surface rounded-2xl p-6 space-y-4">
+          <div className="gallery-surface p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#111315] dark:text-[#f4f2ec]">
-                03 · Pin Exact Location
-              </div>
+              <h2 className="text-sm font-extrabold text-[var(--color-ink)]">
+                03. Pin exact location
+              </h2>
               <button
                 type="button"
                 onClick={handleLocateGps}
                 disabled={locatingGps}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-stone-900/15 dark:border-white/15 text-xs font-mono font-medium text-[#111315] dark:text-[#f4f2ec] hover:border-stone-900 dark:hover:border-white transition-colors cursor-pointer"
+                className="wf-btn wf-btn-sm"
               >
                 {locatingGps ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Crosshair className="w-3.5 h-3.5 text-[#d94126]" />
+                  <Crosshair className="w-3.5 h-3.5" />
                 )}
-                Use My GPS
+                Use my GPS
               </button>
             </div>
 
@@ -855,7 +844,7 @@ export function Report({ user, mapsApiKey }: ReportProps) {
               placeholder="Search street address or landmark..."
             />
 
-            <div className="h-64 w-full rounded-xl overflow-hidden border editorial-rule bg-stone-200 dark:bg-stone-900">
+            <div className="h-64 w-full overflow-hidden border-2 border-[var(--color-ink)] bg-[var(--color-paper-2)]">
               {mapsApiKey ? (
                 <GoogleMap
                   defaultCenter={DEFAULT_CENTER}
@@ -892,57 +881,55 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                     }}
                   >
                     <Pin
-                      background="#d94126"
-                      borderColor="#f6f4ef"
-                      glyphColor="#f6f4ef"
+                      background="#2B56E8"
+                      borderColor="#EFF1F5"
+                      glyphColor="#EFF1F5"
                     />
                   </AdvancedMarker>
                 </GoogleMap>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs font-mono text-stone-500">
+                <div className="h-full flex items-center justify-center text-xs text-[var(--color-muted)]">
                   Google Maps key loading...
                 </div>
               )}
             </div>
 
-            <div className="flex items-center justify-between text-xs font-mono text-stone-500 dark:text-stone-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted)]">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#d94126]" />
+                <MapPin className="w-3.5 h-3.5 text-[var(--color-accent)]" />
                 Tap map or drag pin to refine spot
               </span>
-              <span className="tabular-nums">
-                {coords.lat.toFixed(5)}°, {coords.lng.toFixed(5)}°
+              <span className="tabular-nums font-medium text-[var(--color-ink)]">
+                {coords.lat.toFixed(5)} N, {coords.lng.toFixed(5)} E
               </span>
             </div>
           </div>
 
-          {/* 04 · Complete Ward Hierarchy & Direct Gmail Dispatch */}
-          <div className="gallery-surface rounded-2xl p-6 space-y-4">
+          <div className="gallery-surface p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#111315] dark:text-[#f4f2ec]">
-                  04 · Ward Hierarchy &amp; Responsible Officials
-                </div>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
-                  Pulls Ward Councillor, Roads, Water, Lighting, Sanitation &amp;
-                  Commissioner contacts via Google Search
+                <h2 className="text-sm font-extrabold text-[var(--color-ink)]">
+                  04. Ward hierarchy and responsible officials
+                </h2>
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Looks up Ward Councillor, Roads, Water, Lighting, Sanitation, and Commissioner contacts
                 </p>
               </div>
               <button
                 type="button"
                 onClick={fetchWardHierarchy}
                 disabled={findingAuthority}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#145e42] hover:bg-[#197452] text-white text-xs font-mono font-medium transition-colors disabled:opacity-60 cursor-pointer"
+                className="wf-btn wf-btn-ink wf-btn-sm"
               >
                 {findingAuthority ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Scanning Ward Directory...
+                    Scanning directory...
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-3.5 h-3.5" />
-                    Find Ward Officials
+                    Find ward officials
                   </>
                 )}
               </button>
@@ -955,11 +942,11 @@ export function Report({ user, mapsApiKey }: ReportProps) {
                 hasPhoto={Boolean(uploadedMedia?.mediaUrl || mediaPreview)}
               />
             ) : (
-              <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-                Click &ldquo;Find Ward Officials&rdquo; to pull the exact Ward
-                number, Councillor/Corporator, Roads &amp; Water engineers,
-                Sanitation officers, and official emails—then send your
-                complaint with attached street photos directly via Gmail.
+              <p className="text-xs text-[var(--color-ink-2)] leading-relaxed">
+                Select &ldquo;Find ward officials&rdquo; to pull the exact ward
+                number, Councillor/Corporator, Roads and Water engineers,
+                Sanitation officers, and official emails so you can send your
+                complaint with attached street photos via Gmail.
               </p>
             )}
           </div>

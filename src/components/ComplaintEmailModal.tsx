@@ -236,53 +236,51 @@ export function ComplaintEmailModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="gmail-confirm-title"
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto"
           onClick={onClose}
         >
           <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ duration: 0.2 }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.16 }}
             onClick={(e) => e.stopPropagation()}
-            className="gallery-surface rounded-2xl w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col bg-[#f6f4ef] dark:bg-[#16191d]"
+            className="signage-float w-full max-w-2xl overflow-hidden max-h-[90vh] flex flex-col"
           >
-            {/* Modal Header */}
-            <div className="px-6 py-4 border-b editorial-rule flex items-center justify-between gap-4">
+            <div className="px-6 py-4 border-b-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] flex items-center justify-between gap-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#d94126] font-semibold">
-                  Confirm Official Gmail Dispatch
-                </p>
                 <h2
                   id="gmail-confirm-title"
-                  className="font-serif text-xl sm:text-2xl font-medium text-[#111315] dark:text-[#f4f2ec]"
+                  className="text-lg sm:text-xl font-extrabold text-[var(--color-ink)]"
                 >
-                  Review &amp; Send Complaint to Ward Officials
+                  Review and send complaint to ward officials
                 </h2>
+                <p className="text-xs text-[var(--color-muted)] mt-0.5">
+                  Confirm recipients and draft before dispatching via Gmail
+                </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close email dispatch modal"
-                className="p-2 rounded-full text-stone-500 hover:text-[#111315] dark:hover:text-white cursor-pointer"
+                className="w-9 h-9 border-2 border-[var(--color-ink)] flex items-center justify-center text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-[var(--color-paper)] cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Body */}
-            <div className="p-6 overflow-y-auto space-y-5 flex-1">
+            <div className="p-6 overflow-y-auto space-y-5 flex-1 bg-[var(--color-paper-3)]">
               {sentResult ? (
                 <div className="py-6 text-center space-y-4">
-                  <div className="w-14 h-14 rounded-full bg-[#145e42]/12 text-[#145e42] dark:text-emerald-400 flex items-center justify-center mx-auto">
+                  <div className="w-14 h-14 border-2 border-[var(--color-status-resolved)] bg-[var(--color-status-resolved-soft)] text-[var(--color-status-resolved)] flex items-center justify-center mx-auto">
                     <CheckCircle2 className="w-7 h-7" />
                   </div>
-                  <h3 className="font-serif text-2xl font-medium text-[#111315] dark:text-[#f4f2ec]">
-                    Official Complaint Email Sent
+                  <h3 className="text-2xl font-extrabold text-[var(--color-ink)]">
+                    Official complaint email sent
                   </h3>
-                  <p className="text-sm text-stone-600 dark:text-stone-300 max-w-md mx-auto">
+                  <p className="text-sm text-[var(--color-ink-2)] max-w-md mx-auto leading-relaxed">
                     Delivered via your Gmail account to{" "}
-                    <strong className="text-[#111315] dark:text-white">
+                    <strong className="text-[var(--color-ink)]">
                       {sentResult.recipientCount} municipal recipient
                       {sentResult.recipientCount === 1 ? "" : "s"}
                     </strong>
@@ -290,13 +288,13 @@ export function ComplaintEmailModal({
                       ? " with your street photograph attached."
                       : "."}
                   </p>
-                  <p className="font-mono text-[11px] text-stone-500">
-                    Gmail Reference ID: {sentResult.messageId}
+                  <p className="text-xs text-[var(--color-muted)]">
+                    Gmail reference ID: {sentResult.messageId}
                   </p>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-6 py-2.5 rounded-full bg-[#111315] dark:bg-[#f4f2ec] text-white dark:text-[#111315] text-xs font-mono font-medium cursor-pointer"
+                    className="wf-btn wf-btn-ink wf-btn-sm"
                   >
                     Done
                   </button>
@@ -304,16 +302,15 @@ export function ComplaintEmailModal({
               ) : (
                 <>
                   {errorMsg && (
-                    <div className="p-3.5 rounded-xl bg-[#d94126]/10 border border-[#d94126]/30 text-xs text-[#9c2814] dark:text-red-300 flex items-start gap-2">
+                    <div className="p-3.5 border-2 border-[var(--color-danger)] bg-[var(--color-danger-soft)] text-xs text-[var(--color-danger)] flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>{errorMsg}</span>
                     </div>
                   )}
 
-                  {/* Recipients Selection */}
                   <div className="space-y-2.5">
-                    <label className="block font-mono text-[11px] uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                      Official Ward &amp; Municipal Recipients (
+                    <label className="block text-xs font-extrabold text-[var(--color-ink)]">
+                      Official ward and municipal recipients (
                       {selectedEmails.length} selected)
                     </label>
 
@@ -323,20 +320,20 @@ export function ComplaintEmailModal({
                         return (
                           <label
                             key={rec.email}
-                            className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-stone-900 border editorial-rule text-xs cursor-pointer"
+                            className="flex items-center gap-2.5 p-2.5 bg-[var(--color-paper)] border border-[var(--color-ink)] text-xs cursor-pointer"
                           >
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleEmail(rec.email)}
-                              className="accent-[#145e42] w-4 h-4"
+                              className="accent-[var(--color-accent)] w-4 h-4"
                             />
                             <div className="min-w-0 flex-1">
-                              <span className="font-mono font-semibold text-[#111315] dark:text-[#f4f2ec]">
+                              <span className="font-extrabold text-[var(--color-ink)] break-all">
                                 {rec.email}
                               </span>
-                              <span className="text-stone-500 dark:text-stone-400 ml-2 truncate">
-                                — {rec.label}
+                              <span className="text-[var(--color-muted)] ml-2">
+                                {rec.label}
                               </span>
                             </div>
                           </label>
@@ -350,19 +347,19 @@ export function ComplaintEmailModal({
                         .map((em) => (
                           <label
                             key={em}
-                            className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-stone-900 border editorial-rule text-xs cursor-pointer"
+                            className="flex items-center gap-2.5 p-2.5 bg-[var(--color-paper)] border border-[var(--color-ink)] text-xs cursor-pointer"
                           >
                             <input
                               type="checkbox"
                               checked
                               onChange={() => toggleEmail(em)}
-                              className="accent-[#145e42] w-4 h-4"
+                              className="accent-[var(--color-accent)] w-4 h-4"
                             />
-                            <span className="font-mono font-semibold text-[#111315] dark:text-[#f4f2ec]">
+                            <span className="font-extrabold text-[var(--color-ink)] break-all">
                               {em}
                             </span>
-                            <span className="text-stone-500 ml-1">
-                              — Custom recipient
+                            <span className="text-[var(--color-muted)] ml-1">
+                              Custom recipient
                             </span>
                           </label>
                         ))}
@@ -380,23 +377,22 @@ export function ComplaintEmailModal({
                           }
                         }}
                         placeholder="Add another councillor or officer email..."
-                        className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-stone-900 border border-stone-900/12 dark:border-white/12 text-xs text-[#111315] dark:text-[#f4f2ec] focus:outline-none focus:border-[#d94126]"
+                        className="wf-input flex-1 text-xs"
                       />
                       <button
                         type="button"
                         onClick={handleAddCustomEmail}
-                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-stone-900/15 dark:border-white/15 text-xs font-mono text-[#111315] dark:text-[#f4f2ec] hover:border-stone-900 dark:hover:border-white cursor-pointer"
+                        className="wf-btn wf-btn-sm"
                       >
                         <Plus className="w-3.5 h-3.5" /> Add
                       </button>
                     </div>
                   </div>
 
-                  {/* Subject */}
                   <div>
                     <label
                       htmlFor="email-subject"
-                      className="block font-mono text-[11px] uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1"
+                      className="block text-xs font-extrabold text-[var(--color-ink)] mb-1"
                     >
                       Subject
                     </label>
@@ -405,59 +401,56 @@ export function ComplaintEmailModal({
                       type="text"
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-900/12 dark:border-white/12 text-sm text-[#111315] dark:text-[#f4f2ec] focus:outline-none focus:border-[#d94126]"
+                      className="wf-input text-sm"
                     />
                   </div>
 
-                  {/* Body */}
                   <div>
                     <label
                       htmlFor="email-body"
-                      className="block font-mono text-[11px] uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1"
+                      className="block text-xs font-extrabold text-[var(--color-ink)] mb-1"
                     >
-                      Formal Complaint Message (GPS pin appended automatically)
+                      Formal complaint message (GPS pin appended automatically)
                     </label>
                     <textarea
                       id="email-body"
                       rows={6}
                       value={body}
                       onChange={(e) => setBody(e.target.value)}
-                      className="w-full p-3.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-900/12 dark:border-white/12 text-sm text-[#111315] dark:text-[#f4f2ec] leading-relaxed focus:outline-none focus:border-[#d94126]"
+                      className="wf-input text-sm leading-relaxed"
                     />
                   </div>
 
-                  {/* Photo Attachment Preview */}
                   {(mediaPreview || mediaUrl) && (
-                    <div className="p-3 rounded-xl bg-stone-900/[0.03] dark:bg-white/[0.04] border editorial-rule flex items-center gap-3.5">
+                    <div className="signage-well p-3 flex items-center gap-3.5">
                       <img
                         src={mediaPreview || mediaUrl || ""}
                         alt="Attached street evidence"
                         referrerPolicy="no-referrer"
-                        className="w-16 h-12 rounded-lg object-cover border editorial-rule shrink-0"
+                        className="w-16 h-12 object-cover border-2 border-[var(--color-ink)] shrink-0 wf-photo"
                       />
                       <div className="min-w-0 text-xs">
-                        <p className="font-mono font-semibold text-[#145e42] dark:text-emerald-400 flex items-center gap-1.5">
-                          <Paperclip className="w-3.5 h-3.5" />
+                        <p className="font-extrabold text-[var(--color-status-resolved)] flex items-center gap-1.5">
+                          <Paperclip className="w-3.5 h-3.5 shrink-0" />
                           {mediaUrl
                             ? "Evidence photograph will be attached (civic-evidence.jpg)"
                             : "Submit report first or upload photo to attach file directly"}
                         </p>
-                        <p className="text-stone-500 dark:text-stone-400 mt-0.5 truncate">
-                          GPS Pin: {lat.toFixed(5)}°, {lng.toFixed(5)}°
+                        <p className="text-[var(--color-muted)] mt-0.5 truncate tabular-nums">
+                          GPS pin: {lat.toFixed(5)} N, {lng.toFixed(5)} E
                         </p>
                       </div>
                     </div>
                   )}
 
-                  {/* Gmail Auth Gate if needed */}
                   {!gmailToken && isFirebaseConfigured && (
-                    <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300/60 dark:border-amber-700/40 flex flex-wrap items-center justify-between gap-3">
-                      <div className="text-xs text-amber-950 dark:text-amber-200 max-w-sm">
-                        <p className="font-semibold flex items-center gap-1.5">
+                    <div className="p-4 border-2 border-[var(--color-ink)] bg-[var(--color-accent-2)] text-[var(--color-accent-2-ink)] flex flex-wrap items-center justify-between gap-3">
+                      <div className="text-xs max-w-sm">
+                        <p className="font-extrabold flex items-center gap-1.5">
                           <Mail className="w-3.5 h-3.5" />
-                          Connect your Google account to send directly from Gmail
+                          Connect Google account to send directly from Gmail
                         </p>
-                        <p className="mt-0.5 opacity-85">
+                        <p className="mt-0.5 opacity-90">
                           Your Gmail sending permission stays in memory for this
                           session only.
                         </p>
@@ -466,7 +459,7 @@ export function ComplaintEmailModal({
                         type="button"
                         onClick={handleConnectGmail}
                         disabled={connecting}
-                        className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white text-[#1f1f1f] border border-stone-300 hover:bg-stone-50 text-xs font-medium shadow-sm transition-colors cursor-pointer"
+                        className="wf-btn wf-btn-sm bg-[var(--color-paper-3)] text-[var(--color-ink)]"
                       >
                         {connecting ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
@@ -502,30 +495,29 @@ export function ComplaintEmailModal({
               )}
             </div>
 
-            {/* Footer Confirmation Controls */}
             {!sentResult && (
-              <div className="px-6 py-4 border-t editorial-rule flex flex-wrap items-center justify-between gap-3">
+              <div className="px-6 py-4 border-t-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={handleCopyLetter}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-stone-900/15 dark:border-white/15 text-xs font-mono text-stone-700 dark:text-stone-200 hover:border-stone-900 dark:hover:border-white cursor-pointer"
+                  className="wf-btn wf-btn-sm"
                 >
                   {copiedLetter ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#145e42]" /> Copied
+                      <Check className="w-3.5 h-3.5 text-[var(--color-status-resolved)]" /> Copied
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5" /> Copy Letter
+                      <Copy className="w-3.5 h-3.5" /> Copy letter
                     </>
                   )}
                 </button>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2.5 rounded-full border border-stone-900/15 dark:border-white/15 text-xs font-mono font-medium text-stone-600 dark:text-stone-300 hover:text-[#111315] dark:hover:text-white cursor-pointer"
+                    className="wf-btn wf-btn-sm"
                   >
                     Cancel
                   </button>
@@ -535,7 +527,7 @@ export function ComplaintEmailModal({
                     disabled={
                       sending || !gmailToken || selectedEmails.length === 0
                     }
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#145e42] hover:bg-[#197452] text-white text-xs font-mono font-medium disabled:opacity-45 transition-colors cursor-pointer"
+                    className="wf-btn wf-btn-primary wf-btn-sm"
                   >
                     {sending ? (
                       <>
@@ -545,7 +537,7 @@ export function ComplaintEmailModal({
                     ) : (
                       <>
                         <Send className="w-3.5 h-3.5" />
-                        Confirm &amp; Send Email ({selectedEmails.length})
+                        Confirm and send ({selectedEmails.length})
                       </>
                     )}
                   </button>

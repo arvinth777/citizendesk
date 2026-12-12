@@ -129,7 +129,7 @@ export function PlacesAutocomplete({
   return (
     <div ref={wrapperRef} className={`relative ${className}`}>
       <div className="relative flex items-center">
-        <Search className="w-4 h-4 text-stone-400 absolute left-3.5 pointer-events-none" />
+        <Search className="w-4 h-4 text-[var(--color-muted)] absolute left-3.5 pointer-events-none" />
         <input
           type="text"
           value={value}
@@ -152,10 +152,10 @@ export function PlacesAutocomplete({
           onFocus={() => setOpen(true)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-900/12 dark:border-white/12 text-sm text-[#111315] dark:text-[#f4f2ec] placeholder:text-stone-400 focus:outline-none focus:border-[#d94126] transition-colors"
+          className="wf-input pl-10 pr-9 text-sm"
         />
         {loading ? (
-          <Loader2 className="w-4 h-4 animate-spin text-[#d94126] absolute right-3" />
+          <Loader2 className="w-4 h-4 animate-spin text-[var(--color-accent)] absolute right-3" />
         ) : value ? (
           <button
             type="button"
@@ -164,7 +164,7 @@ export function PlacesAutocomplete({
               setSuggestions([]);
             }}
             aria-label="Clear search"
-            className="p-1 text-stone-400 hover:text-[#111315] dark:hover:text-white absolute right-2 cursor-pointer"
+            className="p-1 text-[var(--color-muted)] hover:text-[var(--color-ink)] absolute right-2 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -174,7 +174,7 @@ export function PlacesAutocomplete({
       {open && suggestions.length > 0 && (
         <ul
           role="listbox"
-          className="absolute z-50 mt-1.5 w-full rounded-xl bg-white dark:bg-stone-900 border border-stone-900/12 dark:border-white/12 shadow-xl overflow-hidden divide-y divide-stone-900/8 dark:divide-white/8"
+          className="signage-float absolute z-50 mt-1.5 w-full overflow-hidden divide-y divide-[var(--color-rule)]"
         >
           {suggestions.map((item, idx) => {
             const pred = item.placePrediction;
@@ -185,15 +185,15 @@ export function PlacesAutocomplete({
                 <button
                   type="button"
                   onClick={() => handleSelect(item)}
-                  className="w-full text-left px-3.5 py-2.5 flex items-start gap-2.5 hover:bg-stone-900/[0.04] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+                  className="w-full text-left px-3.5 py-2.5 flex items-start gap-2.5 hover:bg-[var(--color-paper-2)] transition-colors duration-100 cursor-pointer"
                 >
-                  <MapPin className="w-4 h-4 text-[#d94126] shrink-0 mt-0.5" />
+                  <MapPin className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <div className="text-sm font-medium text-[#111315] dark:text-[#f4f2ec] truncate">
+                    <div className="text-sm font-extrabold text-[var(--color-ink)] truncate">
                       {main}
                     </div>
                     {secondary && (
-                      <div className="text-xs text-stone-500 dark:text-stone-400 truncate">
+                      <div className="text-xs text-[var(--color-muted)] truncate">
                         {secondary}
                       </div>
                     )}

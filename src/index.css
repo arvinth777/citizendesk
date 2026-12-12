@@ -16,7 +16,10 @@
   --color-accent: oklch(51% 0.22 264);
   --color-accent-hover: oklch(43% 0.22 264);
   --color-accent-2: oklch(81% 0.16 82);
+  --color-accent-2-ink: oklch(16% 0.014 262);
   --color-accent-ink: oklch(99.5% 0.003 250);
+  --color-plate-bg: oklch(16% 0.014 262);
+  --color-plate-fg: oklch(96% 0.005 250);
   --color-focus: oklch(51% 0.22 264);
 
   /* Semantic civic ticket status tokens */
@@ -57,7 +60,10 @@
   --color-accent: oklch(62% 0.2 264);
   --color-accent-hover: oklch(68% 0.19 264);
   --color-accent-2: oklch(83% 0.16 82);
+  --color-accent-2-ink: oklch(14% 0.012 262);
   --color-accent-ink: oklch(14% 0.012 262);
+  --color-plate-bg: oklch(14% 0.012 262);
+  --color-plate-fg: oklch(96% 0.005 250);
   --color-focus: oklch(68% 0.19 264);
 
   --color-status-open: oklch(72% 0.18 28);
@@ -122,13 +128,14 @@
 
   ::selection {
     background-color: var(--color-accent-2);
-    color: var(--color-ink);
+    color: var(--color-accent-2-ink);
   }
 }
 
 /* ============================================================================
    WAYFIND CIVIC SIGNAGE SURFACES (Square 2px Ink Borders, Zero Slop)
    ============================================================================ */
+@layer components {
 .surface-stone-gallery {
   background-color: var(--color-paper);
   color: var(--color-ink);
@@ -182,6 +189,24 @@
   border-color: var(--color-ink);
 }
 
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 60;
+  padding: 0.625rem 1rem;
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  border: var(--rule-bar) solid var(--color-accent-2);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.75rem;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
 .wf-btn {
   display: inline-flex;
   align-items: center;
@@ -199,14 +224,19 @@
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color var(--dur-micro) steps(1),
-    color var(--dur-micro) steps(1),
-    border-color var(--dur-micro) steps(1);
+  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .wf-btn:hover:not(:disabled) {
   background-color: var(--color-ink);
   color: var(--color-paper);
+}
+
+.wf-btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .wf-btn:disabled {
@@ -238,6 +268,18 @@
   color: var(--color-accent-ink);
 }
 
+.wf-btn-danger {
+  background-color: transparent;
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.wf-btn-danger:hover:not(:disabled) {
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-accent-ink);
+}
+
 .wf-btn-sm {
   padding: 0.5rem 0.875rem;
   font-size: 0.75rem;
@@ -253,14 +295,30 @@
   font-family: var(--font-body);
   font-size: 0.875rem;
   line-height: 1.4;
+  transition: border-color 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .wf-input::placeholder {
   color: var(--color-muted);
 }
 
+.wf-card-hover {
+  transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wf-card-hover:hover {
+  transform: translateY(-2px);
+}
+
 .wf-photo {
   filter: saturate(0.88) contrast(1.08);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .wf-photo-zoom {
+  transform: scale(1.03);
+}
 }
 
 /* Smooth GPU-composited pulsing animations for live civic ticket status */

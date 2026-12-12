@@ -101,7 +101,7 @@ export function BeforeAfterReveal() {
               className="pointer-events-none absolute inset-y-0 w-[2px] bg-[var(--color-paper)]"
               style={{ left: `${position}%` }}
             >
-              <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-10 h-10 bg-[var(--color-ink)] text-[var(--color-accent-2)] border-2 border-[var(--color-paper)] flex items-center justify-center">
+              <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-10 h-10 bg-[var(--color-plate-bg)] text-[var(--color-accent-2)] border-2 border-white flex items-center justify-center">
                 <MoveHorizontal className="w-4 h-4" />
               </div>
             </div>

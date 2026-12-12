@@ -1,12 +1,10 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
 import {
   Camera,
   CheckCircle2,
   Trash2,
   MapPin,
-  ArrowUpRight,
   Upload,
   Loader2,
   X,
@@ -77,31 +75,29 @@ export function MyReports({ user }: MyReportsProps) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b editorial-rule">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b-2 border-[var(--color-ink)]">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400 mb-2">
-            Personal Field Archive
-          </p>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-[#111315] dark:text-[#f4f2ec]">
-            My Filed Dispatches
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-[var(--color-ink)]">
+            My filed dispatches
           </h1>
+          <p className="text-sm text-[var(--color-muted)] mt-2">
+            Track repair status, upload after-repair proof, and manage your submitted reports.
+          </p>
         </div>
-        <Link
-          to="/report"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111315] hover:bg-[#d94126] dark:bg-[#f4f2ec] dark:text-[#111315] dark:hover:bg-[#d94126] dark:hover:text-white text-white text-xs font-mono font-medium transition-colors"
-        >
+        <Link to="/report" className="wf-btn wf-btn-primary wf-btn-sm">
           <Camera className="w-4 h-4" />
-          File New Report
+          File new report
         </Link>
       </div>
 
       {feedback && (
-        <div className="gallery-surface rounded-xl px-4 py-3 text-sm text-[#111315] dark:text-[#f4f2ec] flex items-center justify-between">
+        <div className="signage-well px-4 py-3 text-sm text-[var(--color-ink)] flex items-center justify-between gap-3">
           <span>{feedback}</span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="p-1 text-stone-500 hover:text-[#111315] dark:hover:text-white cursor-pointer"
+            aria-label="Dismiss notification"
+            className="p-1 text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -109,40 +105,33 @@ export function MyReports({ user }: MyReportsProps) {
       )}
 
       {myReports.length === 0 ? (
-        <div className="gallery-surface rounded-2xl p-10 text-center space-y-4">
-          <h2 className="font-serif text-2xl font-medium text-[#111315] dark:text-[#f4f2ec]">
+        <div className="gallery-surface p-10 text-center space-y-4">
+          <h2 className="text-2xl font-extrabold text-[var(--color-ink)]">
             Your civic ledger is currently empty
           </h2>
-          <p className="text-sm text-stone-600 dark:text-stone-300 max-w-md mx-auto">
+          <p className="text-sm text-[var(--color-muted)] max-w-md mx-auto leading-relaxed">
             Document a pothole, water leak, or broken streetlight to begin
             tracking municipal repairs.
           </p>
-          <Link
-            to="/report"
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#111315] hover:bg-[#d94126] dark:bg-[#f4f2ec] dark:text-[#111315] text-white text-xs font-mono font-medium transition-colors"
-          >
+          <Link to="/report" className="wf-btn wf-btn-primary">
             <Camera className="w-4 h-4" />
-            File Your First Report
+            File your first report
           </Link>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {myReports.map((rep, idx) => (
-            <motion.article
+          {myReports.map((rep) => (
+            <article
               key={rep.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.04 }}
-              className="gallery-surface rounded-2xl overflow-hidden flex flex-col justify-between"
+              className="gallery-surface wf-card-hover overflow-hidden flex flex-col justify-between group"
             >
               <div className="p-5 sm:p-6 space-y-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="font-mono text-[11px] uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                      {CATEGORY_LABELS[rep.category]} · Priority{" "}
-                      {rep.priorityScore}
+                  <div className="min-w-0">
+                    <span className="text-xs font-extrabold text-[var(--color-muted)]">
+                      {CATEGORY_LABELS[rep.category]} (Priority {rep.priorityScore})
                     </span>
-                    <h2 className="font-serif text-xl font-medium text-[#111315] dark:text-[#f4f2ec] mt-1">
+                    <h2 className="text-lg font-extrabold text-[var(--color-ink)] mt-1 leading-snug">
                       {rep.address}
                     </h2>
                   </div>
@@ -154,11 +143,11 @@ export function MyReports({ user }: MyReportsProps) {
                     rep.resolutionPhotoUrl ? "grid-cols-2" : "grid-cols-1"
                   }`}
                 >
-                  <div className="space-y-1">
-                    <span className="font-mono text-[10px] uppercase text-stone-500 dark:text-stone-400">
-                      Filed Evidence
+                  <div className="space-y-1.5">
+                    <span className="text-xs font-medium text-[var(--color-muted)]">
+                      Filed evidence
                     </span>
-                    <div className="aspect-[16/10] rounded-xl overflow-hidden bg-stone-950 border editorial-rule">
+                    <div className="aspect-[16/10] overflow-hidden bg-[var(--color-ink)] border-2 border-[var(--color-ink)]">
                       {rep.mediaType === "video" && rep.photoUrl ? (
                         <video
                           src={rep.photoUrl}
@@ -171,13 +160,14 @@ export function MyReports({ user }: MyReportsProps) {
                           onClick={() =>
                             setLightboxSrc(rep.photoUrl || CIVIC_IMAGES.pothole)
                           }
-                          className="w-full h-full block cursor-zoom-in"
+                          aria-label={`Inspect photo for ${rep.address}`}
+                          className="w-full h-full block cursor-zoom-in overflow-hidden"
                         >
                           <img
                             src={rep.photoUrl || CIVIC_IMAGES.pothole}
                             alt={rep.address}
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover wf-photo wf-photo-zoom"
                           />
                         </button>
                       )}
@@ -185,46 +175,46 @@ export function MyReports({ user }: MyReportsProps) {
                   </div>
 
                   {rep.resolutionPhotoUrl && (
-                    <div className="space-y-1">
-                      <span className="font-mono text-[10px] uppercase text-[#145e42] dark:text-emerald-400 font-semibold">
-                        After-Repair Proof
+                    <div className="space-y-1.5">
+                      <span className="text-xs font-extrabold text-[var(--color-status-resolved)]">
+                        After-repair proof
                       </span>
                       <button
                         type="button"
                         onClick={() => setLightboxSrc(rep.resolutionPhotoUrl!)}
-                        className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-[#145e42]/35 block cursor-zoom-in"
+                        aria-label={`Inspect repair proof for ${rep.address}`}
+                        className="aspect-[16/10] w-full overflow-hidden border-2 border-[var(--color-status-resolved)] block cursor-zoom-in"
                       >
                         <img
                           src={rep.resolutionPhotoUrl}
                           alt="Resolved repair proof"
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover wf-photo wf-photo-zoom"
                         />
                       </button>
                     </div>
                   )}
                 </div>
 
-                <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+                <p className="text-sm text-[var(--color-ink-2)] leading-relaxed">
                   {rep.description}
                 </p>
 
-                <div className="flex items-center gap-2 text-xs font-mono text-stone-500 dark:text-stone-400">
-                  <MapPin className="w-3.5 h-3.5 text-[#d94126]" />
-                  <span className="tabular-nums">
-                    {rep.lat.toFixed(4)}°, {rep.lng.toFixed(4)}°
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-muted)] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[var(--color-accent)]" />
+                    {rep.lat.toFixed(4)} N, {rep.lng.toFixed(4)} E
                   </span>
-                  <span>·</span>
-                  <span className="tabular-nums">
+                  <span>
                     {rep.corroborationCount || 0} confirmations
                   </span>
                 </div>
               </div>
 
-              <div className="px-5 sm:px-6 py-3.5 border-t editorial-rule flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+              <div className="px-5 sm:px-6 py-3.5 border-t-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {rep.status !== "resolved" && (
-                    <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#145e42] hover:bg-[#197452] text-white text-xs font-mono font-medium cursor-pointer transition-colors">
+                    <label className="wf-btn wf-btn-ink wf-btn-sm">
                       {resolvingId === rep.id ? (
                         <>
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -233,7 +223,7 @@ export function MyReports({ user }: MyReportsProps) {
                       ) : (
                         <>
                           <Upload className="w-3.5 h-3.5" />
-                          Upload Fix Proof
+                          Upload fix proof
                         </>
                       )}
                       <input
@@ -246,9 +236,9 @@ export function MyReports({ user }: MyReportsProps) {
                   )}
 
                   {rep.status === "resolved" && (
-                    <span className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[#145e42] dark:text-emerald-400">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--color-status-resolved)]">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      Verified Complete
+                      Verified complete
                     </span>
                   )}
 
@@ -269,14 +259,14 @@ export function MyReports({ user }: MyReportsProps) {
                             setConfirmDeleteId(null);
                           }
                         }}
-                        className="px-2.5 py-1 rounded-full bg-[#d94126] text-white text-xs font-mono font-medium cursor-pointer"
+                        className="wf-btn wf-btn-danger wf-btn-sm"
                       >
-                        Confirm Remove
+                        Confirm remove
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2 py-1 text-xs font-mono text-stone-500 cursor-pointer"
+                        className="px-2 py-1 text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -285,22 +275,22 @@ export function MyReports({ user }: MyReportsProps) {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(rep.id)}
-                      aria-label="Delete report"
-                      className="p-1.5 rounded-lg text-stone-500 hover:text-[#d94126] transition-colors cursor-pointer"
+                      aria-label={`Delete report at ${rep.address}`}
+                      className="w-8 h-8 border-2 border-[var(--color-ink)] flex items-center justify-center text-[var(--color-ink)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)] transition-colors cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
 
                 <Link
                   to={`/map?reportId=${rep.id}`}
-                  className="inline-flex items-center gap-1 text-xs font-mono font-medium text-[#111315] dark:text-[#f4f2ec] hover:text-[#d94126] transition-colors"
+                  className="text-xs font-extrabold text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-accent)] transition-colors"
                 >
-                  Open on Map <ArrowUpRight className="w-3.5 h-3.5" />
+                  Open on map
                 </Link>
               </div>
-            </motion.article>
+            </article>
           ))}
         </div>
       )}
@@ -310,13 +300,13 @@ export function MyReports({ user }: MyReportsProps) {
           role="dialog"
           aria-modal="true"
           onClick={() => setLightboxSrc(null)}
-          className="fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-4"
         >
           <button
             type="button"
             onClick={() => setLightboxSrc(null)}
             aria-label="Close image preview"
-            className="absolute top-5 right-5 p-2 rounded-full bg-white/15 text-white hover:bg-[#d94126] cursor-pointer"
+            className="absolute top-5 right-5 w-10 h-10 border-2 border-[var(--color-paper)] bg-[var(--color-ink)] text-[var(--color-paper)] hover:bg-[var(--color-accent)] flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -325,7 +315,7 @@ export function MyReports({ user }: MyReportsProps) {
             alt="Full civic evidence view"
             referrerPolicy="no-referrer"
             onClick={(e) => e.stopPropagation()}
-            className="max-w-full max-h-[85vh] rounded-xl shadow-2xl border border-white/20"
+            className="max-w-full max-h-[85vh] border-2 border-[var(--color-paper)] shadow-[var(--shadow-float)]"
           />
         </div>
       )}

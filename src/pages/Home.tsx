@@ -121,8 +121,8 @@ export function Home({ user }: HomeProps) {
                     aria-label={`Inspect ${CATEGORY_LABELS[report.category] || report.category} at ${report.address}`}
                     className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 w-10 h-10 border-2 text-xs font-extrabold tabular-nums cursor-pointer transition-colors duration-100 ${
                       isSelected
-                        ? "bg-[var(--color-accent)] border-[var(--color-accent-ink)] text-[var(--color-accent-ink)]"
-                        : "bg-[var(--color-ink)] border-[var(--color-paper)] text-[var(--color-accent-2)] hover:bg-[var(--color-accent)] hover:text-[var(--color-accent-ink)]"
+                        ? "bg-[var(--color-accent)] border-white text-[var(--color-accent-ink)]"
+                        : "bg-[var(--color-plate-bg)] border-white text-[var(--color-accent-2)] hover:bg-[var(--color-accent)] hover:text-[var(--color-accent-ink)]"
                     }`}
                   >
                     0{idx + 1}
@@ -155,7 +155,7 @@ export function Home({ user }: HomeProps) {
                           idx > 0 ? "border-l-2 border-current" : ""
                         } ${
                           idx === selectedHotspot
-                            ? "bg-[var(--color-accent-2)] text-[var(--color-ink)]"
+                            ? "bg-[var(--color-accent-2)] text-[var(--color-accent-2-ink)]"
                             : "hover:bg-white/10"
                         }`}
                       >

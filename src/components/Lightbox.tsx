@@ -20,11 +20,13 @@ export default function Lightbox({ src, alt, onClose }: { src: string, alt: stri
         className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" 
         onClick={onClose}
       >
-        <button 
+        <button
+          type="button"
+          aria-label="Close image preview"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors z-10"
+          className="absolute top-4 right-4 p-2 border-2 border-white bg-[var(--color-ink)] text-white hover:bg-[var(--color-accent)] transition-colors z-10 cursor-pointer"
         >
-          <X className="w-6 h-6" />
+          <X className="w-5 h-5" />
         </button>
         <motion.img 
           drag="y"
@@ -35,14 +37,14 @@ export default function Lightbox({ src, alt, onClose }: { src: string, alt: stri
               onClose();
             }
           }}
-          initial={{ scale: 0.9, opacity: 0 }}
+          initial={{ scale: 0.94, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.9, opacity: 0 }}
+          exit={{ scale: 0.94, opacity: 0 }}
           transition={{ type: "spring", damping: 25, stiffness: 300 }}
           src={src} 
           alt={alt} 
           crossOrigin="anonymous"
-          className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl cursor-grab active:cursor-grabbing"
+          className="max-w-full max-h-[90vh] object-contain border-2 border-white cursor-grab active:cursor-grabbing"
           onClick={(e) => e.stopPropagation()} 
         />
       </motion.div>

@@ -80,24 +80,26 @@ export default function NotificationListener({ user }: { user: User }) {
   }, [user]);
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+    <div className="fixed bottom-20 md:bottom-16 right-4 z-50 flex flex-col gap-2 max-w-[calc(100vw-2rem)]">
       <AnimatePresence>
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
-            className="bg-white rounded-xl shadow-lg border border-slate-200 p-4 w-80 flex items-start gap-3"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8, transition: { duration: 0.18 } }}
+            className="signage-float p-4 w-80 max-w-full flex items-start gap-3"
           >
-            <CheckCircle2 className="w-5 h-5 text-[#34C759] flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <h4 className="text-sm font-semibold text-slate-900">{toast.title}</h4>
-              <p className="text-sm text-slate-600 mt-1 leading-relaxed">{toast.body}</p>
+            <CheckCircle2 className="w-5 h-5 text-[var(--color-status-resolved)] flex-shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <h4 className="text-sm font-bold text-[var(--color-ink)]">{toast.title}</h4>
+              <p className="text-xs text-[var(--color-muted)] mt-1 leading-relaxed">{toast.body}</p>
             </div>
-            <button 
+            <button
+              type="button"
+              aria-label="Dismiss notification"
               onClick={() => setToasts(t => t.filter(x => x.id !== toast.id))}
-              className="text-slate-400 hover:text-slate-600 transition-colors"
+              className="text-[var(--color-muted)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

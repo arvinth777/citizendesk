@@ -127,21 +127,22 @@ export function CivicChatbotDrawer() {
   };
 
   return (
-    <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40">
+    <div className="fixed bottom-[76px] md:bottom-5 right-3 sm:right-5 z-40">
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open Civic Advisor chat"
-          className="wf-btn wf-btn-ink shadow-[var(--shadow-float)]"
+          title="Civic advisor"
+          className="wf-btn wf-btn-ink wf-btn-sm h-11 w-11 sm:w-auto sm:px-4 p-0 shadow-[var(--shadow-float)]"
         >
-          <MessageSquare className="w-4 h-4" />
-          <span>Civic advisor</span>
+          <MessageSquare className="w-4 h-4 shrink-0" />
+          <span className="hidden sm:inline">Advisor</span>
         </button>
       ) : (
         <section
           aria-label="Citizen Desk Civic Advisor Chat"
-          className="signage-float w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[78vh] flex flex-col overflow-hidden"
+          className="signage-float w-[calc(100vw-1.5rem)] sm:w-[400px] h-[500px] max-h-[calc(100dvh-10rem)] md:max-h-[76vh] flex flex-col overflow-hidden"
         >
           <div className="px-4 py-3 border-b-2 border-[var(--color-ink)] bg-[var(--color-paper-2)] flex items-center justify-between gap-2">
             <div className="min-w-0">
